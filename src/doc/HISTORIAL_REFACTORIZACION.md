@@ -318,6 +318,29 @@ Todos los servicios ahora validan con `ejecutor.tienePermiso(...)` y aplican sus
 
 ---
 
+## 🛠️ Sesión 9: Blindaje del Navbar, Fondo Táctico Unificado y Optimización de Vistas (27 de Septiembre, 2026)
+
+### 29. Aislamiento y Rediseño del Navbar Militar (`navbar.html` y `navbar.css`)
+* **Erradicación de Colisiones CSS:** Se eliminaron las reglas obsoletas en `Home.css` que sobreescribían el menú (`gap: 30px`, `.btn-logout` circular de 38px) y causaban el desborde a dos líneas.
+* **Aislamiento BEM:** Se crearon clases únicas (`.navbar-militar-*`) inmunes a Bootstrap 5 (`flex-wrap: wrap`) y estilos de terceros.
+* **Aumento de Presencia y Legibilidad:**
+  * Altura de la barra optimizada (padding `0.65rem 0`, ~56px de alto).
+  * Tipografía ampliada (`0.92rem`, peso 600, color `#e2e8f0` con hover blanco brillante).
+  * Escudo ampliado a 26px y texto del logo a `1.18rem` con enlace directo a `/api/home`.
+  * Botón de cierre de sesión rediseñado como botón de acción con icono y etiqueta de texto legible.
+
+### 30. Fondo Oscuro Táctico Global y Tipografía de Alto Contraste
+* **Fondo Unificado en Toda la Aplicación:** Se definió el fondo oscuro táctico de fibra de carbono (`radial-gradient` + `carbon-fibre.png`) en el `body` de `gestion.css`.
+* **Vistas de "Agregar", "Editar", "Eliminar" y "Asignar":** Se configuró `.area-gestion-militar` como `background: transparent !important`, eliminando el fondo gris claro `#f4f7f6` que tapaba el degradado militar.
+* **Encabezado Blanco de Alto Contraste:** Se blindaron los encabezados en `encabezado.html` con `color: #ffffff !important` y subtítulo `#cbd5e1 !important`. Se corrigió `consultarRol.html` para unificar su encabezado con el componente oficial.
+
+### 31. Rediseño Completo de la Vista de Asignaciones (`consultarAsignacion.html`)
+* **Eliminación del Cuello de Botella Grid:** Se removió `.profile-card` (tope de 600px) y `.profile-body` (grilla interna de 250px) que comprimían los formularios.
+* **Grilla de 4 Columnas:** Se implementó `.tarjeta-filtro-asignacion` con grilla responsiva de 4 campos horizontales (**ID Cuartel**, **ID Compañía**, **ID Cuerpo**, **ID Servicio**).
+* **Tabla de Resultados SaaS:** Se adaptó a `.tarjeta-tabla-saas` con `.tabla-moderna`, badges de jerarquía y estado de lista vacía.
+
+---
+
 ## 📌 Estado de los Próximos Pasos
 
 * [x] **Crear `DataInitializer` (Seeder):** Completado el 22/9/2026.
@@ -332,6 +355,7 @@ Todos los servicios ahora validan con `ejecutor.tienePermiso(...)` y aplican sus
 * [x] **Centralización de Estilos en `gestion.css` y Limpieza de `<style>`:** Completado el 26/9/2026.
 * [x] **Módulo Integral de Roles y Matriz de Permisos RBAC:** Completado el 27/9/2026.
 * [x] **Componentización con Thymeleaf Fragments y Tablas SaaS:** Completado el 27/9/2026.
+* [x] **Blindaje del Navbar, Fondo Táctico Global y Rediseño de Asignaciones:** Completado el 27/9/2026.
 * [ ] **Eliminar carpetas legacy obsoletas (`Oficial`, `Suboficial`, `Soldado`) y paquete `Capacidad`:** Pendiente tras verificación de usuario.
 
 
