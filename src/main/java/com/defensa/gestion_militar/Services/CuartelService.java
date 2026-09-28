@@ -1,16 +1,11 @@
 package com.defensa.gestion_militar.Services;
 
-import com.defensa.gestion_militar.Capacidad.CapacidadGestionCuartel;
-import com.defensa.gestion_militar.Capacidad.CapacidadGestionCuerpo;
-import com.defensa.gestion_militar.Capacidad.CapacidadGestionUsuario;
-import com.defensa.gestion_militar.DTOs.CompaniaDTO;
-import com.defensa.gestion_militar.DTOs.CuartelDTO;
-import com.defensa.gestion_militar.DTOs.CuerpoDTO;
-import com.defensa.gestion_militar.DTOs.UsuarioDTO;
-import com.defensa.gestion_militar.Entity.Cuartel;
-import com.defensa.gestion_militar.Entity.Cuerpo;
-import com.defensa.gestion_militar.Entity.RealizaServicio;
-import com.defensa.gestion_militar.Entity.Usuario;
+import com.defensa.gestion_militar.DTOs.Request.CuartelRequestDTO;
+import com.defensa.gestion_militar.DTOs.Response.CuartelResponseDTO;
+import com.defensa.gestion_militar.Entity.CuartelEntity;
+import com.defensa.gestion_militar.Entity.UsuarioEntity;
+import com.defensa.gestion_militar.Enum.Accion;
+import com.defensa.gestion_militar.Enum.Recurso;
 import com.defensa.gestion_militar.Mappers.CuartelMapper;
 import com.defensa.gestion_militar.Repositorios.Repo_Cuarteles;
 import com.defensa.gestion_militar.Repositorios.Repo_Usuarios;
@@ -32,127 +27,89 @@ public class CuartelService {
     @Autowired
     private Repo_Usuarios repoUsuarios;
 
-    public List<CuartelDTO> obtenerTodosLosCuarteles() {
-        // Trae de la tabla 'usuarios' sin importar si son Soldados u Oficiales
+    public List<CuartelResponseDTO> obtenerTodosLosCuarteles() {
         return repoCuarteles.findAll().stream()
                 .map(cuartelMapper::toDTO)
                 .collect(Collectors.toList());
     }
-    public CuartelDTO obtenerCuartelPorId(Long idAdmin,Long idCuartel){
-//        return repoCuarteles.findById(id)
-//                .map(cuartelMapper::toDTO)
-//                .orElse(null);
-        Usuario ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Administrador no encontrado"));
 
-        // 2. Verificamos si tiene la capacidad
-        if (ejecutor instanceof CapacidadGestionCuartel oficialConMando) {
+    public CuartelResponseDTO obtenerCuartelPorId(Long idAdmin, Long idCuartel) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
-            // 3. El Oficial valida la intención de consulta
-            oficialConMando.consultarCuartel(idCuartel);
-
-            // 4. Ejecutamos la búsqueda técnica (tu método original)
-            return repoCuarteles.findById(idCuartel)
-                    .map(cuartelMapper::toDTO)
-                    .orElseThrow(() -> new RuntimeException("Cuerpo no encontrado con ID: " + idCuartel));
-
-        } else {
-            throw new RuntimeException("Acceso Denegado: No tiene permisos para consultar cuerpos militares.");
-        }
-    }
-
-    public void eliminarCuartel(Long idAdmin,Long id){
-//        if (!repoCuarteles.existsById(id)){
-//            throw new RuntimeException("El cuartel con ID " + id + " no existe.");
-//        }
-//        repoCuarteles.deleteById(id);
-        Usuario ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Oficial no encontrado"));
-
-        // 2. ¿Tiene la capacidad de gestionar usuarios?
-        if (ejecutor instanceof CapacidadGestionCuartel oficialConMando) {
-
-            // 3. Le pedimos al oficial que valide la operación (Lógica de Negocio)
-            oficialConMando.eliminarCuartel(id);
-
-            // 4. Si llegamos aquí sin excepciones, operamos en la DB (Lógica de Persistencia)
-            if (repoCuarteles.existsById(id)) {
-                repoCuarteles.deleteById(id);
-            } else {
-                throw new RuntimeException("El usuario que desea borrar ya no existe.");
-            }
-
-        } else {
-            throw new RuntimeException("Acceso Denegado: Usted no tiene rango para gestionar usuarios.");
-        }
-    }
-
-    public void guardarCuartel(Long idAdmin,CuartelDTO dto) {
-//        Cuartel entidad = Cuartel.builder().nombre_cuartel(dto.getNombreCuartel()).ubicacion(dto.getUbicacion()).build();
-//
-//        repoCuarteles.save(entidad);
-
-            // 1. Buscamos al oficial que intenta realizar la acción
-            Usuario ejecutor = repoUsuarios.findById(idAdmin)
-                    .orElseThrow(() -> new RuntimeException("Administrador no encontrado"));
-
-            // 2. Verificamos si tiene la capacidad de gestionar cuarteles
-            if (ejecutor instanceof CapacidadGestionCuartel oficialConMando) {
-
-                // 3. La entidad valida los datos del DTO según reglas militares
-                oficialConMando.guardarCuartel(dto);
-
-                // 4. Si no hubo excepciones, procedemos con la persistencia
-                Cuartel entidad = Cuartel.builder()
-                        .nombre_cuartel(dto.getNombreCuartel())
-                        .ubicacion(dto.getUbicacion())
-                        .build();
-
-                repoCuarteles.save(entidad);
-
-            } else {
-                throw new RuntimeException("Acceso Denegado: Su rango no permite crear cuarteles.");
-            }
-
-    }
-
-    // Convertir de Entidad a DTO para MOSTRAR
-    public CuartelDTO obtenerCuerpo(Long id) {
-        Cuartel entidad = repoCuarteles.findById(id).orElseThrow();
-
-        return CuartelDTO.builder().id(entidad.getId()).nombreCuartel(entidad.getNombre_cuartel()).ubicacion(entidad.getUbicacion()).build();
-    }
-
-    public void editarCuartel(Long idAdmin,Long idCuartel,CuartelDTO dto){
-//        Cuartel cuartel=repoCuarteles.findById(id).orElseThrow(() -> new RuntimeException("Cuartel no encontrado"));;
-//        cuartel.setNombre_cuartel(dto.getNombreCuartel());
-//        cuartel.setUbicacion(dto.getUbicacion());
-//        repoCuarteles.save(cuartel);
-        Usuario ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Administrador no encontrado"));
-
-        // 2. Verificar capacidad
-        if (ejecutor instanceof CapacidadGestionCuartel oficialConMando) {
-
-            // 3. Buscar la entidad a modificar
-            Cuartel cuartelExistente = repoCuarteles.findById(idCuartel)
-                    .orElseThrow(() -> new RuntimeException("Cuerpo no encontrado"));
-
-            // 4. VALIDACIÓN: El Oficial comprueba si la edición es lícita
-            oficialConMando.editarCuartel(idCuartel, dto);
-
-            // 5. PERSISTENCIA: Aplicamos los cambios que venían en el DTO
-            cuartelExistente.setNombre_cuartel(dto.getNombreCuartel());
-
-            repoCuarteles.save(cuartelExistente);
-
-        } else {
-            throw new RuntimeException("No tiene permisos para editar cuerpos militares.");
+        // 1. Verificación de permiso
+        if (!ejecutor.tienePermiso(Recurso.CUARTEL, Accion.CONSULTAR)) {
+            throw new RuntimeException("Acceso Denegado: No tiene permisos para consultar cuarteles.");
         }
 
-
+        return repoCuarteles.findById(idCuartel)
+                .map(cuartelMapper::toDTO)
+                .orElseThrow(() -> new RuntimeException("Cuartel no encontrado con ID: " + idCuartel));
     }
 
+    public void eliminarCuartel(Long idAdmin, Long idCuartel) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
+        // 1. Verificación de permiso
+        if (!ejecutor.tienePermiso(Recurso.CUARTEL, Accion.BORRAR)) {
+            throw new RuntimeException("Acceso Denegado: No tiene rango suficiente para eliminar cuarteles.");
+        }
 
+        // 2. Regla de Negocio: No puede eliminar el cuartel al que pertenece
+        if (ejecutor.getCuartel() != null && ejecutor.getCuartel().getId().equals(idCuartel)) {
+            throw new RuntimeException("Denegado: No puedes eliminar el cuartel al que perteneces actualmente.");
+        }
+
+        if (!repoCuarteles.existsById(idCuartel)) {
+            throw new RuntimeException("El cuartel que desea borrar ya no existe.");
+        }
+        repoCuarteles.deleteById(idCuartel);
+    }
+
+    public void guardarCuartel(Long idAdmin, CuartelRequestDTO dto) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+
+        // 1. Verificación de permiso
+        if (!ejecutor.tienePermiso(Recurso.CUARTEL, Accion.CREAR)) {
+            throw new RuntimeException("Acceso Denegado: Su rango no permite crear cuarteles.");
+        }
+
+        // 2. Validaciones de negocio
+        if (dto.nombreCuartel() == null || dto.nombreCuartel().trim().length() < 3) {
+            throw new RuntimeException("El nombre del cuartel debe tener al menos 3 caracteres.");
+        }
+        if (dto.ubicacion() == null || dto.ubicacion().trim().isEmpty()) {
+            throw new RuntimeException("No se puede registrar un cuartel sin ubicación geográfica.");
+        }
+
+        CuartelEntity entidad = cuartelMapper.toEntity(dto);
+        repoCuarteles.save(entidad);
+    }
+
+    public CuartelResponseDTO obtenerCuartel(Long id) {
+        CuartelEntity entidad = repoCuarteles.findById(id)
+                .orElseThrow(() -> new RuntimeException("Cuartel no encontrado"));
+        return cuartelMapper.toDTO(entidad);
+    }
+
+    public void editarCuartel(Long idAdmin, Long idCuartel, CuartelRequestDTO dto) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+
+        if (!ejecutor.tienePermiso(Recurso.CUARTEL, Accion.MODIFICAR)) {
+            throw new RuntimeException("Acceso Denegado: No tiene permisos para editar cuarteles.");
+        }
+
+        if (dto.nombreCuartel() == null || dto.nombreCuartel().trim().isEmpty()) {
+            throw new RuntimeException("El nuevo nombre del cuartel no puede estar vacío.");
+        }
+
+        CuartelEntity cuartelExistente = repoCuarteles.findById(idCuartel)
+                .orElseThrow(() -> new RuntimeException("Cuartel no encontrado"));
+
+        cuartelMapper.updateEntity(cuartelExistente, dto);
+        repoCuarteles.save(cuartelExistente);
+    }
 }

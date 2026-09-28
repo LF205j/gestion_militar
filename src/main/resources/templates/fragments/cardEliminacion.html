@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<body>
+
+    <div th:fragment="card_eliminacion(titulo, subtitulo, detalleElemento, actionUrl, urlVolver)"
+        class="tarjeta-principal" style="max-width: 520px;">
+
+        <div class="encabezado-oscuro" style="background-color: #c0392b;">
+            <div class="circulo-icono" style="background: rgba(255,255,255,0.2);">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <div>
+                <h2 class="h5 mb-1 text-white" th:text="${titulo}">Baja Definitiva</h2>
+                <p class="mb-0 small text-white-50" th:text="${subtitulo}">Acción destructiva e irreversible</p>
+            </div>
+        </div>
+
+        <div class="cuerpo-formulario">
+            <!-- Alertas del sistema -->
+            <div th:replace="~{fragments/alertas :: alertas_sistema}"></div>
+
+            <div class="alert alert-warning border-0 p-3 mb-4 rounded-3 d-flex align-items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation text-warning fs-5"></i>
+                <small class="text-dark">¿Confirma que desea eliminar este registro de la base de datos?</small>
+            </div>
+
+            <div th:if="${detalleElemento != null}" class="p-3 bg-light border rounded mb-4">
+                <small class="text-muted text-uppercase fw-bold d-block mb-1">Registro seleccionado:</small>
+                <span class="fs-6 fw-bold text-dark" th:text="${detalleElemento}"></span>
+            </div>
+
+            <form th:action="@{${actionUrl}}" method="post">
+                <!-- Si se pasó un ID oculto en la vista, se incluye automáticamente -->
+                <input th:if="${id != null}" type="hidden" name="id" th:value="${id}">
+
+                <!-- Si no vino un ID precargado, se muestra el campo para ingresarlo -->
+                <div th:if="${id == null}" class="seccion-input mb-3">
+                    <label class="etiqueta-form">ID del registro a dar de baja:</label>
+                    <input type="number" name="id" class="input-estilizado" placeholder="Ingrese el ID numérico..." required>
+                </div>
+
+                <div class="d-flex flex-column gap-2 mt-4">
+                    <button type="submit"
+                        class="btn btn-danger py-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2">
+                        <i class="fa-solid fa-trash-can"></i> Confirmar Eliminación
+                    </button>
+                    <a th:href="@{${urlVolver}}" class="btn btn-outline-secondary py-2 text-center">
+                        Cancelar y Volver
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</body>
+
+</html>

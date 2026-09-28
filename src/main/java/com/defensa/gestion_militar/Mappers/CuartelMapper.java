@@ -1,31 +1,31 @@
 package com.defensa.gestion_militar.Mappers;
 
-import com.defensa.gestion_militar.DTOs.CompaniaDTO;
-import com.defensa.gestion_militar.DTOs.CuartelDTO;
-import com.defensa.gestion_militar.Entity.Compania;
-import com.defensa.gestion_militar.Entity.Cuartel;
-import org.springframework.stereotype.Component;
+import com.defensa.gestion_militar.DTOs.Request.CuartelRequestDTO;
+import com.defensa.gestion_militar.DTOs.Response.CuartelResponseDTO;
+import com.defensa.gestion_militar.Entity.CuartelEntity;
 
-@Component
-public class CuartelMapper {
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 
-    public CuartelDTO toDTO(Cuartel cuartel) {
-        if (cuartel == null) return null;
+@Mapper(componentModel = "spring")
+public interface CuartelMapper {
+    // Entidad -> ResponseDTO
+    @Mapping(source = "nombre_cuartel", target = "nombreCuartel")
+    @Mapping(target = "cantidadCompanias", expression = "java(cuartel.getCompanias() != null ? cuartel.getCompanias().size() : 0)")
+    CuartelResponseDTO toDTO(CuartelEntity cuartel);
 
-        return CuartelDTO.builder()
-                .id(cuartel.getId())
-                .nombreCuartel(cuartel.getNombre_cuartel())
-                .ubicacion(cuartel.getUbicacion())
-                .build();
-    }
+    // RequestDTO -> Entidad (Para crear)
+    @Mapping(source = "nombreCuartel", target = "nombre_cuartel")
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "usuarios", ignore = true)
+    @Mapping(target = "companias", ignore = true)
+    CuartelEntity toEntity(CuartelRequestDTO dto);
 
-    public Cuartel toEntity(CuartelDTO dto) {
-        if (dto == null) return null;
-
-        return Cuartel.builder()
-                .nombre_cuartel(dto.getNombreCuartel())
-                .ubicacion(dto.getUbicacion())
-                .build();
-    }
+    // Actualizar una entidad existente (Para editar)
+    @Mapping(source = "nombreCuartel", target = "nombre_cuartel")
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "usuarios", ignore = true)
+    @Mapping(target = "companias", ignore = true)
+    void updateEntity(@MappingTarget CuartelEntity cuartelExistente, CuartelRequestDTO dto);
 }
-

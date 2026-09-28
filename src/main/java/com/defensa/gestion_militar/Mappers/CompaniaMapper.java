@@ -1,29 +1,26 @@
 package com.defensa.gestion_militar.Mappers;
 
-import com.defensa.gestion_militar.DTOs.CompaniaDTO;
-import com.defensa.gestion_militar.DTOs.UsuarioDTO;
-import com.defensa.gestion_militar.DTOs.UsuarioRegistroDTO;
-import com.defensa.gestion_militar.Entity.Compania;
-import com.defensa.gestion_militar.Entity.Usuario;
-import org.springframework.stereotype.Component;
+import com.defensa.gestion_militar.DTOs.Request.CompaniaRequestDTO;
+import com.defensa.gestion_militar.DTOs.Response.CompaniaResponseDTO;
+import com.defensa.gestion_militar.Entity.CompaniaEntity;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 
-@Component
-public class CompaniaMapper {
+@Mapper(componentModel = "spring")
+public interface CompaniaMapper {
+    @Mapping(source = "actividad_principal", target = "actividadPrincipal")
+    CompaniaResponseDTO toDTO(CompaniaEntity compania);
 
-    public CompaniaDTO toDTO(Compania compania) {
-        if (compania == null) return null;
+    @Mapping(source = "actividadPrincipal", target = "actividad_principal")
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "cuarteles", ignore = true)
+    @Mapping(target = "usuarios", ignore = true)
+    CompaniaEntity toEntity(CompaniaRequestDTO dto);
 
-        return CompaniaDTO.builder()
-                .id(compania.getId())
-                .actividadPrincipal(compania.getActividad_principal())
-                .build();
-    }
-
-    public Compania toEntity(CompaniaDTO dto) {
-        if (dto == null) return null;
-
-        return Compania.builder()
-                .actividad_principal(dto.getActividadPrincipal())
-                .build();
-    }
+    @Mapping(source = "actividadPrincipal", target = "actividad_principal")
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "cuarteles", ignore = true)
+    @Mapping(target = "usuarios", ignore = true)
+    void updateEntity(@MappingTarget CompaniaEntity companiaExistente, CompaniaRequestDTO dto);
 }

@@ -1,69 +1,66 @@
 package com.defensa.gestion_militar.Controllers;
 
-import com.defensa.gestion_militar.DTOs.UsuarioDTO;
-import com.defensa.gestion_militar.DTOs.UsuarioRegistroDTO;
-import com.defensa.gestion_militar.Entity.Usuario;
-import com.defensa.gestion_militar.Repositorios.Repo_Usuarios;
+import com.defensa.gestion_militar.DTOs.Request.AuthRequestDTO;
+import com.defensa.gestion_militar.DTOs.Response.AuthResponseDTO;
+import com.defensa.gestion_militar.Entity.UsuarioEntity;
+import com.defensa.gestion_militar.Services.JwtService;
 import com.defensa.gestion_militar.Services.UsuariosService;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
-@Controller
-
+@RestController
+@RequestMapping("/api/auth")
 public class AuthController {
 
-//    @Autowired
-//     Repo_Usuarios repo_usuarios;
+    @Autowired
+    private UsuariosService usuariosService;
 
     @Autowired
-     UsuariosService usuariosService;
-
-    @GetMapping("/login")
-    public String mostrarLogin() {
-        return "Login"; // Busca Login.html en templates
-    }
-
-
-//    @PostMapping("/login")
-//    public String procesarLogin(@ModelAttribute UsuarioRegistroDTO usuarioDto) {
-//        usuariosService.validarLogin(usuarioDto.getEmail(),usuarioDto.getContrasenia());
-//        return "home";
-//    }
+    private JwtService jwtService;
 
     @PostMapping("/login")
-    public String procesarLogin(@ModelAttribute UsuarioRegistroDTO usuarioDto, HttpServletRequest request) {
-        // 1. Buscamos el usuario (entidad)
-        Usuario usuario = usuariosService.validarLogin(usuarioDto.getEmail(), usuarioDto.getContrasenia());
+    public ResponseEntity<?> login(@RequestBody AuthRequestDTO authRequest) {
+        try {
+            // Lectura de record: authRequest.email() y authRequest.contrasenia()
+            UsuarioEntity usuario = usuariosService.validarLogin(authRequest.email(), authRequest.contrasenia());
+            String token = jwtService.generarToken(usuario);
 
-        // 2. Creamos el Rol con el formato que Spring Security exige para hasRole
-        // Esto generará: "ROLE_OFICIAL", "ROLE_SOLDADO", etc.
-        String nombreRol = "ROLE_" + usuario.getClass().getSimpleName().toUpperCase();
+            // Obtener el nombre del rol desde la base de datos (ej: ROLE_OFICIAL)
+            String rol = (usuario.getRol() != null) ? usuario.getRol().getNombre() : "ROLE_SOLDADO";
 
-        // 3. Creamos la autoridad
-        List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority(nombreRol));
+            AuthResponseDTO response = new AuthResponseDTO(
+                    token,
+                    "Bearer",
+                    usuario.getId(),
+                    usuario.getEmail(),
+                    rol,
+                    usuario.getNombre() + " " + usuario.getApellido());
 
-        // 4. Autenticamos
-        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                usuario.getEmail(), null, authorities);
-
-        SecurityContextHolder.getContext().setAuthentication(auth);
-
-        // 5. Guardamos en la sesión
-        request.getSession(true).setAttribute("SPRING_SECURITY_CONTEXT", SecurityContextHolder.getContext());
-
-        return "redirect:/api/home/" + usuario.getId();
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(401).body(e.getMessage());
+        }
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<?> obtenerMiPerfil() {
+        try {
+            UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
 
+            String rol = (usuario.getRol() != null) ? usuario.getRol().getNombre() : "ROLE_SOLDADO";
+
+            AuthResponseDTO perfil = new AuthResponseDTO(
+                    null,
+                    "Bearer",
+                    usuario.getId(),
+                    usuario.getEmail(),
+                    rol,
+                    usuario.getNombre() + " " + usuario.getApellido());
+
+            return ResponseEntity.ok(perfil);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(401).body(e.getMessage());
+        }
+    }
 }

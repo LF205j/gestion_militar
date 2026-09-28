@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión Militar | Servicios</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/navbar.css}">
+    <link rel="stylesheet" th:href="@{/css/Home.css}">
+    <link rel="stylesheet" th:href="@{/css/gestion.css}">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<header th:replace="~{fragments/navbar :: navbar_militar}"></header>
+
+<main class="container py-5" style="max-width: 1050px;">
+
+    <!-- 1. Encabezado Componentizado -->
+    <div th:replace="~{fragments/encabezado :: encabezado_gestion(
+        'Gestión de Servicios', 
+        'Administra las misiones, guardias y asignaciones operativas del personal.', 
+        '+ Nuevo Servicio', 
+        '/api/servicio/agregar'
+    )}"></div>
+
+    <!-- 2. Alertas del Sistema -->
+    <div th:replace="~{fragments/alertas :: alertas_sistema}"></div>
+
+    <!-- 3. Tabla Moderna SaaS -->
+    <div class="tarjeta-tabla-saas">
+        <div class="table-responsive">
+            <table class="tabla-moderna">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Servicio / Misión</th>
+                        <th>Descripción Operativa</th>
+                        <th>Nivel Requerido</th>
+                        <th class="text-end pe-4">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="s : ${servicios}">
+                        <td class="ps-4">
+                            <span class="fw-bold text-dark fs-6" th:text="${s.nombreServicio}"></span>
+                            <br><small class="text-muted" th:text="'ID: #' + ${s.id}"></small>
+                        </td>
+                        <td class="text-secondary" th:text="${s.descripcionServicio}"></td>
+                        <td>
+                            <span th:if="${s.rango == 3}" class="badge bg-danger">Nivel 3 (Oficial)</span>
+                            <span th:if="${s.rango == 2}" class="badge bg-warning text-dark">Nivel 2 (Suboficial)</span>
+                            <span th:if="${s.rango == 1}" class="badge bg-info text-dark">Nivel 1 (Soldado)</span>
+                            <span th:if="${s.rango != 1 and s.rango != 2 and s.rango != 3}" 
+                                  class="badge-pildora-gray" th:text="'Nivel ' + ${s.rango}"></span>
+                        </td>
+                        <!-- Columna de Acciones (Editar y Eliminar) -->
+                        <td class="pe-4" th:replace="~{fragments/table :: columna_acciones(
+                            '/api/servicio/editar?id=' + ${s.id}, 
+                            '/api/servicio/eliminar?id=' + ${s.id}
+                        )}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(servicios)}" 
+                        th:replace="~{fragments/table :: fila_vacia(4, 'No se encontraron servicios registrados.')}">
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    lucide.createIcons();
+</script>
+</body>
+</html>

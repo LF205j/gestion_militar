@@ -1,0 +1,382 @@
+/* ==========================================================================
+   GESTIÓN MILITAR - HOJA DE ESTILOS UNIFICADA (gestion.css)
+   ========================================================================== */
+
+/* Fondo oscuro táctico unificado para toda la aplicación */
+body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at center, rgba(44, 62, 80, 0.85) 0%, rgba(26, 26, 26, 1) 100%),
+        url('https://www.transparenttextures.com/patterns/carbon-fibre.png') !important;
+    background-attachment: fixed !important;
+    color: #ecf0f1;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+   1. TARJETAS Y CONTENEDORES PRINCIPALES
+   -------------------------------------------------------------------------- */
+.militar-card {
+    max-width: 600px;
+    width: 100%;
+    background: #ffffff;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.area-gestion-militar {
+    min-height: 88vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 1rem;
+    background: transparent !important; /* Muestra el fondo oscuro táctico */
+}
+
+.tarjeta-principal {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    width: 100%;
+    max-width: 650px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* --------------------------------------------------------------------------
+   2. ENCABEZADOS Y CABECERAS
+   -------------------------------------------------------------------------- */
+.militar-card-header,
+.profile-header,
+.encabezado-oscuro {
+    background-color: #2c3e50;
+    color: #ffffff;
+    padding: 20px 30px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.militar-card-header.danger,
+.profile-header.danger {
+    background-color: #c0392b !important;
+}
+
+.militar-card-header.warning,
+.profile-header.warning {
+    background-color: #e67e22 !important;
+}
+
+.circulo-icono,
+.profile-avatar {
+    width: 50px;
+    height: 50px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+}
+
+.profile-avatar.circle,
+.circulo-icono.circle {
+    border-radius: 50%;
+}
+
+/* --------------------------------------------------------------------------
+   3. CUERPO Y FORMULARIOS
+   -------------------------------------------------------------------------- */
+.militar-card-body,
+.profile-body,
+.cuerpo-formulario {
+    background: #ffffff;
+    padding: 30px;
+    border-radius: 0 0 8px 8px;
+}
+
+.militar-input-group,
+.seccion-input,
+.info-box {
+    margin-bottom: 22px;
+    border-left: 4px solid #3498db;
+    padding-left: 15px;
+    background-color: #f8fbff;
+    padding: 14px;
+    border-radius: 4px;
+}
+
+.info-box.danger {
+    border-left-color: #c0392b !important;
+    background-color: #fff8f8;
+}
+
+.info-box.warning,
+.seccion-id-ingreso {
+    border-left-color: #f39c12 !important;
+    background-color: #fffaf0;
+    padding: 14px;
+    margin-bottom: 22px;
+    border-radius: 4px;
+}
+
+.etiqueta-form,
+.info-box label,
+.seccion-input label {
+    display: block;
+    font-weight: 700;
+    color: #2c3e50;
+    font-size: 0.85rem;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.militar-input,
+.input-estilizado,
+.info-box input,
+.info-box select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    outline: none;
+    box-sizing: border-box;
+    transition: all 0.2s;
+    background-color: #ffffff;
+}
+
+.militar-input:focus,
+.input-estilizado:focus,
+.info-box input:focus,
+.info-box select:focus {
+    border-color: #3498db;
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+}
+
+.divider-form {
+    border-top: 1px solid #edf2f7;
+    margin: 20px 0;
+}
+
+/* --------------------------------------------------------------------------
+   4. BOTONES
+   -------------------------------------------------------------------------- */
+.btn-militar-primary,
+.btn-principal,
+.btn-action-primary {
+    background-color: #2c3e50;
+    color: white;
+    padding: 12px 22px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background-color 0.2s;
+    text-decoration: none;
+}
+
+.btn-militar-primary:hover,
+.btn-principal:hover,
+.btn-action-primary:hover {
+    background-color: #1a252f;
+    color: white;
+}
+
+.btn-action-danger {
+    background-color: #c0392b;
+    color: white;
+    padding: 12px 22px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background-color 0.2s;
+}
+
+.btn-action-danger:hover {
+    background-color: #a93226;
+}
+
+.btn-action-warning {
+    background-color: #e67e22;
+    color: white;
+    padding: 12px 22px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background-color 0.2s;
+}
+
+.btn-action-warning:hover {
+    background-color: #d35400;
+}
+
+.btn-militar-secondary,
+.btn-secundario {
+    background-color: #ecf0f1;
+    color: #64748b;
+    padding: 12px 22px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e0;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    transition: background-color 0.2s;
+}
+
+.btn-militar-secondary:hover,
+.btn-secundario:hover {
+    background-color: #e2e8f0;
+    color: #334155;
+}
+
+/* --------------------------------------------------------------------------
+   5. ALERTAS Y MENSAJES
+   -------------------------------------------------------------------------- */
+.alert-exito,
+.alert-militar-success {
+    background-color: #d4edda;
+    color: #155724;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #c3e6cb;
+    font-size: 0.95rem;
+}
+
+.alert-error,
+.alert-militar-danger {
+    background-color: #f8d7da;
+    color: #721c24;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #f5c6cb;
+    font-size: 0.95rem;
+}
+
+/* --------------------------------------------------------------------------
+   6. CONSULTAS Y TABLAS DE ASIGNACIÓN
+   -------------------------------------------------------------------------- */
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.filter-item {
+    background: #f8fafc;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.filter-item label {
+    display: block;
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+}
+
+.filter-item input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.results-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.results-table th {
+    background: #2c3e50;
+    color: white;
+    padding: 12px 15px;
+    text-align: left;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.results-table td {
+    padding: 12px 15px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #334155;
+    font-size: 0.9rem;
+}
+
+.results-table tr:hover {
+    background: #f1f5f9;
+}
+
+.badge-rol {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: #ebf8ff;
+    color: #2b6cb0;
+}
+
+/* --------------------------------------------------------------------------
+   7. REASIGNACIÓN MASIVA (BOTONES DE TIPO)
+   -------------------------------------------------------------------------- */
+.tipo-btn {
+    padding: 10px 18px;
+    border: 2px solid #cbd5e0;
+    background: #f8fafc;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    color: #475569;
+    transition: all 0.2s;
+}
+
+.tipo-btn.active {
+    border-color: #2c3e50;
+    background: #2c3e50;
+    color: white;
+}

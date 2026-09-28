@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<body>
+
+    <div th:fragment="alertas_sistema">
+        <div th:if="${mensaje}"
+            class="alert alert-success d-flex align-items-center gap-2 mb-4 shadow-sm rounded-3 py-2 px-3" role="alert">
+            <i class="fa-solid fa-circle-check fs-5 text-success"></i>
+            <span class="small fw-semibold" th:text="${mensaje}"></span>
+        </div>
+        <div th:if="${error}"
+            class="alert alert-danger d-flex align-items-center gap-2 mb-4 shadow-sm rounded-3 py-2 px-3" role="alert">
+            <i class="fa-solid fa-triangle-exclamation fs-5 text-danger"></i>
+            <span class="small fw-semibold" th:text="${error}"></span>
+        </div>
+    </div>
+
+</body>
+
+</html>

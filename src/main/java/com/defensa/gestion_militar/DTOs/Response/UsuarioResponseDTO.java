@@ -1,0 +1,19 @@
+package com.defensa.gestion_militar.DTOs.Response;
+
+import java.util.List;
+
+public record UsuarioResponseDTO(
+        Long id,
+        String nombre,
+        String apellido,
+        String email,
+        String tipoUsuario,
+        String nombreCuartel,
+        String nombreCuerpo,
+        String nombreCompania,
+        List<String> nombresServicios) {
+
+    public UsuarioResponseDTO() {
+        this(null, null, null, null, null, null, null, null, null);
+    }
+}

@@ -1,10 +1,8 @@
 package com.defensa.gestion_militar.Controllers;
 
-import com.defensa.gestion_militar.DTOs.ServicioHistorialDTO;
-import com.defensa.gestion_militar.DTOs.UsuarioDTO;
-import com.defensa.gestion_militar.Entity.RealizaServicio;
-import com.defensa.gestion_militar.Entity.Servicios;
-import com.defensa.gestion_militar.Entity.Usuario;
+import com.defensa.gestion_militar.DTOs.Response.ServicioHistorialDTO;
+import com.defensa.gestion_militar.DTOs.Response.UsuarioResponseDTO;
+import com.defensa.gestion_militar.Entity.UsuarioEntity;
 import com.defensa.gestion_militar.Services.RealizarServicioService;
 import com.defensa.gestion_militar.Services.UsuariosService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,39 +17,39 @@ import java.util.List;
 public class HomeController {
 
     @Autowired
-    UsuariosService usuariosService;
+    private UsuariosService usuariosService;
 
     @Autowired
-    RealizarServicioService realizarServicioService;
+    private RealizarServicioService realizarServicioService;
 
     @GetMapping("/{id}")
-    public String verDatos(@PathVariable Long id, Model model){
-//        Usuario usuarioAdmin=usuariosService.obtenerUsuarioLogueado();
-//       UsuarioDTO usuario= usuariosService.obtenerUserPorId(usuarioAdmin.getId(),id);
-//       List<RealizaServicio> serviciosList=realizarServicioService.obtenerTodosLosServiciosPorId(id);
-        Usuario usuarioAdmin = usuariosService.obtenerUsuarioLogueado(); //
-        UsuarioDTO usuario = usuariosService.obtenerUserPorId(usuarioAdmin.getId(), id); //
+    public String verDatos(@PathVariable Long id, Model model) {
+        UsuarioEntity usuarioAdmin = usuariosService.obtenerUsuarioLogueado();
+        UsuarioResponseDTO usuario = usuariosService.obtenerUserPorId(usuarioAdmin.getId(), id);
 
-        // Convertir la lista de RealizaServicio a ServicioHistorialDTO
         List<ServicioHistorialDTO> serviciosList = realizarServicioService.obtenerTodosLosServiciosPorId(id)
                 .stream()
-                .map(rs -> ServicioHistorialDTO.builder()
-                        .idRealizaServicio(rs.getId()) // Usando el ID heredado de Identificable
-                        .nombreServicio(rs.getServicio().getNombre_servicio()) //
-                        .realizado(rs.isRealizado())
-                        .fecha(rs.getFechaRealizacion()) //
-                        .build())
+                .map(rs -> new ServicioHistorialDTO(
+                        rs.getId(),
+                        (rs.getServicio() != null ? rs.getServicio().getNombre_servicio() : "Servicio general"),
+                        rs.isRealizado(),
+                        rs.getFechaRealizacion()))
                 .toList();
-        model.addAttribute("usuario",usuario);
-       model.addAttribute("servicios",serviciosList);
-       return "home";
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("servicios", serviciosList);
+        return "home";
     }
+
     @PostMapping("/servicio/completar/{id}")
     public String completarServicio(@PathVariable Long id, @RequestParam Long usuarioId) {
-        // 1. Llamamos al servicio para cambiar el estado
         realizarServicioService.marcarComoRealizado(id);
+        return "redirect:/api/home/" + usuarioId;
+    }
 
-        // 2. Redirigimos a la misma página del usuario para ver los cambios
-        return "home";
+    @GetMapping("")
+    public String inicio() {
+        UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
+        return "redirect:/api/home/" + usuario.getId();
     }
 }

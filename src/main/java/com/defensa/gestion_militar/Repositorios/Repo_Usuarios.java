@@ -1,8 +1,6 @@
 package com.defensa.gestion_militar.Repositorios;
 
-import com.defensa.gestion_militar.Entity.Servicios;
-import com.defensa.gestion_militar.Entity.Usuario;
-import jakarta.persistence.Column;
+import com.defensa.gestion_militar.Entity.UsuarioEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -10,22 +8,27 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface Repo_Usuarios extends JpaRepository<Usuario,Long> {
+public interface Repo_Usuarios extends JpaRepository<UsuarioEntity, Long> {
 
-//    private String email;
-//    private String contrasenia;
+    Optional<UsuarioEntity> findById(Long id);
 
-    Optional<Usuario> findById(Long id);
-    Optional<Usuario> findByNombre(String nombre);
-    Optional<Usuario> findByEmailAndContrasenia(String email,String contrasenia);
-    Optional<Usuario> findByEmail(String email);
+    Optional<UsuarioEntity> findByNombre(String nombre);
+
+    Optional<UsuarioEntity> findByEmailAndContrasenia(String email, String contrasenia);
+
+    Optional<UsuarioEntity> findByEmail(String email);
+
     boolean existsByEmail(String email);
-    List<Usuario> findByCuartelId(Long cuartelId);
 
-    List<Usuario> findByCuerpoId(Long cuerpoId);
-    List<Usuario> findByCompaniaId(Long companiaId);
+    List<UsuarioEntity> findByCuartelId(Long cuartelId);
 
-    List<Usuario> findByServiciosRealizados_Servicio_Id(Long servicioId);
+    List<UsuarioEntity> findByCuerpoId(Long cuerpoId);
 
+    List<UsuarioEntity> findByCompaniaId(Long companiaId);
+
+    List<UsuarioEntity> findByServiciosRealizados_Servicio_Id(Long servicioId);
+
+    boolean existsByRol_Id(Long rolId);
 
 }
+

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consulta de Roles y Permisos - Gestión Militar</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/navbar.css}">
+    <link rel="stylesheet" th:href="@{/css/Home.css}">
+    <link rel="stylesheet" th:href="@{/css/gestion.css}">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<header th:replace="~{fragments/navbar :: navbar_militar}"></header>
+
+<main class="container py-5" style="max-width: 1000px;">
+
+    <!-- 1. Encabezado Componentizado Blanco -->
+    <div th:replace="~{fragments/encabezado :: encabezado_gestion(
+        'Gestión de Roles y Permisos (RBAC)', 
+        'Consulte los roles configurados y asigne permisos de acceso al personal militar.', 
+        '+ Crear Nuevo Rol', 
+        '/api/rol/agregar'
+    )}"></div>
+
+    <!-- 2. Alertas del Sistema -->
+    <div th:replace="~{fragments/alertas :: alertas_sistema}"></div>
+
+    <!-- Buscador Rápido por ID -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+            <h5 class="card-title fw-bold mb-3 fs-6 text-uppercase text-secondary">
+                <i class="fa-solid fa-magnifying-glass me-1"></i> Búsqueda Rápida de Rol por ID
+            </h5>
+            <form th:action="@{${targetAction}}" th:object="${rolDto}" method="post" class="row g-3">
+                <div class="col-md-9">
+                    <input type="number" th:field="*{id}" class="form-control form-control-lg fs-6" placeholder="Ingrese el ID del rol (ej: 1, 2, 3...)" required>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-dark btn-lg w-100 fs-6 fw-semibold">
+                        Consultar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Ficha Detallada si se buscó uno específico -->
+    <div th:if="${rolEncontrado != null}" class="card shadow-sm border-0 border-start border-primary border-4 mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <span class="badge bg-secondary mb-1">ID: #<span th:text="${rolEncontrado.id}"></span></span>
+                    <h3 class="h4 fw-bold text-dark mb-1" th:text="${rolEncontrado.nombre}"></h3>
+                    <p class="text-muted mb-0">
+                        Nivel de Jerarquía Militar: <strong th:text="${rolEncontrado.nivelJerarquia}"></strong>
+                    </p>
+                </div>
+                <a th:href="@{'/api/rol/editar/' + ${rolEncontrado.id}}" class="btn btn-outline-primary btn-sm">
+                    <i class="fa-solid fa-pen-to-square me-1"></i> Editar Permisos
+                </a>
+            </div>
+
+            <h6 class="fw-bold text-secondary text-uppercase small mb-2">Permisos asignados:</h6>
+            <div class="d-flex flex-wrap gap-1">
+                <span th:each="permiso : ${rolEncontrado.nombresPermisos}"
+                      class="badge bg-light text-dark border py-1 px-2"
+                      style="font-size: 0.8rem;"
+                      th:text="${permiso}"></span>
+                <span th:if="${#lists.isEmpty(rolEncontrado.nombresPermisos)}" class="text-muted small">
+                    Sin permisos asignados actualmente.
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla Completa de Roles -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-dark text-white py-3 px-4 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fs-6 fw-bold text-uppercase">
+                <i class="fa-solid fa-list-check me-2"></i> Roles Configurados en el Sistema
+            </h5>
+            <span class="badge bg-primary" th:text="${roles != null ? #lists.size(roles) + ' roles' : '0 roles'}"></span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 70px;">ID</th>
+                        <th>Nombre del Rol</th>
+                        <th>Jerarquía</th>
+                        <th>Permisos</th>
+                        <th class="text-end" style="width: 180px;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="rol : ${roles}">
+                        <td class="fw-bold text-secondary" th:text="${rol.id}"></td>
+                        <td>
+                            <span class="badge bg-dark px-2 py-1 fs-6" th:text="${rol.nombre}"></span>
+                        </td>
+                        <td>
+                            <span th:if="${rol.nivelJerarquia == 3}" class="badge bg-danger">Nivel 3 (Oficial)</span>
+                            <span th:if="${rol.nivelJerarquia == 2}" class="badge bg-warning text-dark">Nivel 2 (Suboficial)</span>
+                            <span th:if="${rol.nivelJerarquia == 1}" class="badge bg-info text-dark">Nivel 1 (Soldado)</span>
+                            <span th:if="${rol.nivelJerarquia != 1 and rol.nivelJerarquia != 2 and rol.nivelJerarquia != 3}"
+                                  class="badge bg-secondary" th:text="'Nivel ' + ${rol.nivelJerarquia}"></span>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">
+                                <i class="fa-solid fa-key me-1 text-primary"></i>
+                                <span th:text="${rol.nombresPermisos != null ? #lists.size(rol.nombresPermisos) : 0}"></span> permisos
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a th:href="@{'/api/rol/editar/' + ${rol.id}}" class="btn btn-outline-primary btn-sm me-1" title="Editar Rol y Permisos">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </a>
+                            <!-- Solo permitir eliminar roles custom -->
+                            <a th:if="${rol.nombre != 'ROLE_OFICIAL' and rol.nombre != 'ROLE_SUBOFICIAL' and rol.nombre != 'ROLE_SOLDADO'}"
+                               th:href="@{'/api/rol/eliminar/' + ${rol.id}}"
+                               class="btn btn-outline-danger btn-sm"
+                               title="Eliminar Rol">
+                                <i class="fa-solid fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(roles)}">
+                        <td colspan="5" class="text-center py-4 text-muted">
+                            No se encontraron roles registrados.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    lucide.createIcons();
+</script>
+</body>
+</html>

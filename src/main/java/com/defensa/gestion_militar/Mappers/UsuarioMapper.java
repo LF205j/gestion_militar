@@ -1,46 +1,37 @@
 package com.defensa.gestion_militar.Mappers;
 
-import com.defensa.gestion_militar.DTOs.UsuarioDTO;
-import com.defensa.gestion_militar.DTOs.UsuarioRegistroDTO;
-import com.defensa.gestion_militar.Entity.Usuario;
-import org.springframework.stereotype.Component;
+import com.defensa.gestion_militar.DTOs.Request.UsuarioRegistradoRequestDTO;
+import com.defensa.gestion_militar.DTOs.Response.UsuarioResponseDTO;
+import com.defensa.gestion_militar.Entity.RealizaServicioEntity;
+import com.defensa.gestion_militar.Entity.UsuarioEntity;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import java.util.List;
 
-import java.util.ArrayList;
-import java.util.stream.Collectors;
+@Mapper(componentModel = "spring")
+public interface UsuarioMapper {
+    @Mapping(source = "cuartel.nombre_cuartel", target = "nombreCuartel", defaultValue = "Sin asignar")
+    @Mapping(source = "cuerpo.denominacion_cuerpo", target = "nombreCuerpo", defaultValue = "Sin asignar")
+    @Mapping(source = "compania.actividad_principal", target = "nombreCompania", defaultValue = "Sin asignar")
+    @Mapping(source = "rol.nombre", target = "tipoUsuario", defaultValue = "SIN_ROL")
+    @Mapping(target = "nombresServicios", expression = "java(mapServiciosRealizados(usuario.getServiciosRealizados()))")
+    UsuarioResponseDTO toDTO(UsuarioEntity usuario);
 
-@Component
-public class UsuarioMapper {
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "cuartel", ignore = true)
+    @Mapping(target = "cuerpo", ignore = true)
+    @Mapping(target = "compania", ignore = true)
+    @Mapping(target = "serviciosRealizados", ignore = true)
+    @Mapping(target = "rol", ignore = true)
+    void updateEntityFromRegistro(UsuarioRegistradoRequestDTO dto, @MappingTarget UsuarioEntity usuario);
 
-    public UsuarioDTO toDTO(Usuario usuario) {
-        if (usuario == null) return null;
-
-        return UsuarioDTO.builder()
-                .id(usuario.getId())
-                .nombre(usuario.getNombre())
-                .apellido(usuario.getApellido())
-                .email(usuario.getEmail())
-                .tipoUsuario(usuario.getClass().getSimpleName().toUpperCase())
-                .nombreCuartel(usuario.getCuartel() != null ? usuario.getCuartel().getNombre_cuartel() : "Sin asignar")
-                .nombreCuerpo(usuario.getCuerpo() != null ? usuario.getCuerpo().getDenominacion_cuerpo() : "Sin asignar")
-                .nombreCompania(usuario.getCompania() != null ? usuario.getCompania().getActividad_principal() : "Sin asignar")
-                // MAPEAMOS LOS SERVICIOS: Extraemos los nombres de la tabla intermedia
-                .nombresServicios(usuario.getServiciosRealizados() != null ?
-                        usuario.getServiciosRealizados().stream()
-                                .map(realiza -> realiza.getServicio().getNombre_servicio())
-                                .collect(Collectors.toList()) : new ArrayList<>())
-                .build();
-    }
-
-    public void updateEntityFromRegistro(UsuarioRegistroDTO dto, Usuario usuario) {
-        if (dto == null) return;
-
-        usuario.setNombre(dto.getNombre());
-        usuario.setApellido(dto.getApellido());
-        usuario.setEmail(dto.getEmail());
-        usuario.setContrasenia(dto.getContrasenia());
-
-        // NOTA: Los servicios generalmente no se actualizan directamente aquí
-        // porque requieren crear registros en la tabla intermedia 'RealizaServicio'.
-        // Eso se suele hacer en el Service usando un 'Repo_RealizaServicio'.
+    default List<String> mapServiciosRealizados(List<RealizaServicioEntity> servicios) {
+        if (servicios == null)
+            return List.of();
+        return servicios.stream()
+                .filter(rs -> rs.getServicio() != null)
+                .map(rs -> rs.getServicio().getNombre_servicio())
+                .toList();
     }
 }

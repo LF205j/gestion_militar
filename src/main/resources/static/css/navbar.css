@@ -9,142 +9,259 @@
 body {
     margin: 0;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: var(--blanco-humo);
+    background-color: transparent;
 }
 
+/* ==========================================================================
+   NAVBAR MILITAR - ESTILOS AISLADOS Y BLINDADOS (MAYOR TAMAÑO Y VISIBILIDAD)
+   ========================================================================== */
+.header.navbar-militar,
 .header {
-    background-color: var(--gris-oscuro);
-    color: white;
-    padding: 0.5rem 0;
-    border-bottom: 3px solid var(--verde-militar);
+    background-color: #1e293b !important; /* Dark slate moderno */
+    color: white !important;
+    padding: 0.65rem 0 !important; /* Altura más generosa y profesional */
+    border-bottom: 2px solid #334155 !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 1000 !important;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25) !important;
+    width: 100% !important;
 }
 
-.container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 15px;
+.navbar-militar-container,
+.header .container {
+    max-width: 1650px !important; /* Amplio para aprovechar el ancho */
+    width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 1.5rem !important;
+    box-sizing: border-box !important;
 }
 
+.navbar-militar-content,
 .header-content {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 15px !important;
+    flex-wrap: nowrap !important; /* NUNCA permitir que caiga a 2 líneas */
+    width: 100% !important;
 }
 
+/* LOGO MÁS GRANDE */
+.navbar-militar-logo,
 .logo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    text-decoration: none !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
 }
 
+.navbar-militar-logo-icon,
+.logo-icon {
+    width: 26px !important;
+    height: 26px !important;
+    color: #38bdf8 !important; /* Celeste moderno */
+}
+
+.navbar-militar-logo-text,
 .logo-text {
-    font-weight: bold;
-    font-size: 1.2rem;
-    letter-spacing: 1px;
-    color: var(--acento-oro);
+    font-weight: 700 !important;
+    font-size: 1.18rem !important; /* Más legible */
+    letter-spacing: 0.5px !important;
+    color: #f8fafc !important;
+    white-space: nowrap !important;
 }
 
-.nav {
-    display: flex;
-    gap: 20px;
+/* NAVEGACIÓN Y ENLACES MÁS GRANDES */
+.navbar-militar-nav,
+.header .nav {
+    display: flex !important;
+    align-items: center !important;
+    gap: 3px !important;
+    flex-wrap: nowrap !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+    flex-shrink: 1 !important;
 }
 
-.nav-link {
-    color: white;
-    text-decoration: none;
-    font-weight: 500;
-    padding: 10px;
-    transition: 0.3s;
+.navbar-militar-link,
+.header .nav-link,
+.header .dropbtn {
+    background: transparent !important;
+    border: none !important;
+    color: #e2e8f0 !important; /* Mayor contraste blanco-grisáceo */
+    padding: 7px 11px !important; /* Botones más cómodos al clic */
+    font-size: 0.92rem !important; /* Letra más grande y legible */
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    border-radius: 6px !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
+    transition: all 0.15s ease-in-out !important;
+    line-height: 1.2 !important;
 }
 
-.nav-link:hover {
-    color: var(--verde-militar);
+.navbar-militar-link:hover,
+.header .nav-link:hover,
+.header .dropbtn:hover {
+    color: #ffffff !important;
+    background-color: rgba(255, 255, 255, 0.12) !important;
 }
 
-/* Dropdown Styles */
-.dropdown {
-    position: relative;
-    display: inline-block;
+/* Iconos de Chevron compactos y claros */
+.navbar-militar-dropbtn .chevron-icon,
+.header .dropbtn i,
+.header .dropbtn svg {
+    width: 14px !important;
+    height: 14px !important;
+    opacity: 0.8 !important;
+    transition: transform 0.2s ease !important;
+    margin-left: 2px !important;
 }
 
-.dropdown-content {
+.navbar-militar-dropdown:hover .chevron-icon,
+.header .dropdown:hover .dropbtn i,
+.header .dropdown:hover .dropbtn svg {
+    transform: rotate(180deg) !important;
+    opacity: 1 !important;
+}
+
+/* DROPDOWN FLOTANTE */
+.navbar-militar-dropdown,
+.header .dropdown {
+    position: relative !important;
+    display: inline-block !important;
+}
+
+.navbar-militar-dropdown-menu,
+.header .dropdown-content {
     display: none;
-    position: absolute;
-    background-color: var(--gris-oscuro);
-    min-width: 180px;
-    box-shadow: 0px 8px 16px rgba(0,0,0,0.5);
-    z-index: 100;
-    border-top: 2px solid var(--verde-militar);
+    position: absolute !important;
+    top: 100% !important;
+    left: 0 !important;
+    background-color: #1e293b !important;
+    min-width: 185px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45) !important;
+    z-index: 1050 !important;
+    border: 1px solid #334155 !important;
+    padding: 6px 0 !important;
+    margin-top: 5px !important;
 }
 
-.dropdown-content a {
-    color: white;
-    padding: 12px 16px;
-    text-decoration: none;
-    display: block;
+.navbar-militar-dropdown-menu a,
+.header .dropdown-content a {
+    color: #cbd5e1 !important;
+    padding: 9px 18px !important;
+    text-decoration: none !important;
+    display: flex !important;
+    align-items: center !important;
+    font-size: 0.88rem !important;
+    font-weight: 500 !important;
+    transition: all 0.15s ease !important;
+    white-space: nowrap !important;
 }
 
-.dropdown-content a:hover {
-    background-color: var(--verde-militar);
+.navbar-militar-dropdown-menu a:hover,
+.header .dropdown-content a:hover {
+    background-color: #334155 !important;
+    color: #38bdf8 !important;
+    padding-left: 22px !important;
 }
 
-.dropdown:hover .dropdown-content {
-    display: block;
+.navbar-militar-dropdown:hover .navbar-militar-dropdown-menu,
+.header .dropdown:hover .dropdown-content {
+    display: block !important;
+    animation: fadeInMenu 0.15s ease-in-out !important;
 }
 
-/* Botones de acción */
-.btn-logout {
-    color: #e74c3c;
-    transition: 0.3s;
+@keyframes fadeInMenu {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
-.btn-logout:hover {
-    transform: scale(1.1);
-}
-/* Quitamos el fondo blanco de los botones del nav y dropdown */
-.nav-link, .dropbtn {
-    background: transparent; /* Importante para que no se vea el cuadro blanco */
-    border: none;
-    color: white;
-    padding: 10px 15px;
-    font-size: 16px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: 0.3s;
+/* BOTÓN DE SALIR */
+.navbar-militar-actions,
+.header-actions {
+    display: flex !important;
+    align-items: center !important;
+    flex-shrink: 0 !important;
 }
 
-.nav-link:hover, .dropbtn:hover {
-    color: var(--acento-oro);
-    background-color: rgba(255, 255, 255, 0.1); /* Un brillo sutil al pasar el mouse */
-    border-radius: 4px;
+.navbar-militar-logout,
+.header .btn-logout {
+    background: rgba(239, 68, 68, 0.12) !important;
+    border: 1px solid rgba(239, 68, 68, 0.35) !important;
+    color: #ef4444 !important;
+    padding: 7px 14px !important;
+    border-radius: 6px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    cursor: pointer !important;
+    font-weight: 600 !important;
+    font-size: 0.88rem !important;
+    width: auto !important;
+    height: auto !important;
+    transition: all 0.2s ease !important;
+    white-space: nowrap !important;
+    text-decoration: none !important;
 }
 
-/* Estilo para el botón de Cerrar Sesión */
-.btn-logout {
-    background: transparent;
-    border: 1px solid #e74c3c;
-    color: #e74c3c;
-    padding: 8px 15px;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    font-weight: bold;
-    transition: 0.3s;
+.navbar-militar-logout:hover,
+.header .btn-logout:hover {
+    background-color: #ef4444 !important;
+    color: #ffffff !important;
+    border-color: #ef4444 !important;
 }
 
-.btn-logout:hover {
-    background-color: #e74c3c;
-    color: white;
+.navbar-militar-logout i,
+.navbar-militar-logout svg,
+.header .btn-logout i,
+.header .btn-logout svg {
+    width: 15px !important;
+    height: 15px !important;
 }
 
-/* Aseguramos que los íconos tengan un tamaño correcto */
-.btn-logout i {
-    width: 18px;
-    height: 18px;
+/* RESPONSIVE: En pantallas medianas/laptops achicamos sutilmente padding para garantizar 1 sola fila */
+@media (max-width: 1300px) {
+    .navbar-militar-link,
+    .header .nav-link,
+    .header .dropbtn {
+        padding: 5px 6px !important;
+        font-size: 0.80rem !important;
+    }
+    .navbar-militar-logo-text,
+    .logo-text {
+        font-size: 0.95rem !important;
+    }
+}
+
+/* En pantallas angostas (< 1000px), permitir scroll horizontal fluido en la barra */
+@media (max-width: 1024px) {
+    .navbar-militar-nav,
+    .header .nav {
+        overflow-x: auto !important;
+        scrollbar-width: none !important;
+    }
+    .navbar-militar-nav::-webkit-scrollbar,
+    .header .nav::-webkit-scrollbar {
+        display: none !important;
+    }
 }
 
 .profile-container {
