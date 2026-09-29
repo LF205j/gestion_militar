@@ -15,10 +15,12 @@ public interface UsuarioMapper {
     @Mapping(source = "cuerpo.denominacion_cuerpo", target = "nombreCuerpo", defaultValue = "Sin asignar")
     @Mapping(source = "compania.actividad_principal", target = "nombreCompania", defaultValue = "Sin asignar")
     @Mapping(source = "rol.nombre", target = "tipoUsuario", defaultValue = "SIN_ROL")
+    @Mapping(source = "estado", target = "estado")
     @Mapping(target = "nombresServicios", expression = "java(mapServiciosRealizados(usuario.getServiciosRealizados()))")
     UsuarioResponseDTO toDTO(UsuarioEntity usuario);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "estado", ignore = true)
     @Mapping(target = "cuartel", ignore = true)
     @Mapping(target = "cuerpo", ignore = true)
     @Mapping(target = "compania", ignore = true)

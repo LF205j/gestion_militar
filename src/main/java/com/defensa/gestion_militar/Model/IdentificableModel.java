@@ -11,4 +11,5 @@ import lombok.Setter;
 @AllArgsConstructor
 public abstract class IdentificableModel {
     private Long id;
+    private Boolean estado = true;
 }

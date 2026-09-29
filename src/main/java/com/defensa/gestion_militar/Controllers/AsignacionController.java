@@ -43,9 +43,13 @@ public class AsignacionController {
         try {
             UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
             asignacionService.AsignarCuartel(ejecutor.getId(), usuarioId, idCuartel);
-            ra.addFlashAttribute("mensajeExito", "El usuario ha sido movido al cuartel indicado.");
+            String txt = "Asignación exitosa: El usuario (ID: " + usuarioId + ") ha sido asignado al cuartel (ID: " + idCuartel + ").";
+            ra.addFlashAttribute("mensaje", txt);
+            ra.addFlashAttribute("mensajeExito", txt);
         } catch (Exception e) {
-            ra.addFlashAttribute("mensajeError", "Error: " + e.getMessage());
+            String err = "Error de asignación: " + e.getMessage();
+            ra.addFlashAttribute("error", err);
+            ra.addFlashAttribute("mensajeError", err);
         }
         return "redirect:/api/asignacion/asignar/cuartel";
     }
@@ -65,9 +69,13 @@ public class AsignacionController {
         try {
             UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
             asignacionService.AsignarCompania(ejecutor.getId(), usuarioId, idCompania);
-            ra.addFlashAttribute("mensajeExito", "El usuario ha sido movido a la compañía indicada.");
+            String txt = "Asignación exitosa: El usuario (ID: " + usuarioId + ") ha sido asignado a la compañía (ID: " + idCompania + ").";
+            ra.addFlashAttribute("mensaje", txt);
+            ra.addFlashAttribute("mensajeExito", txt);
         } catch (Exception e) {
-            ra.addFlashAttribute("mensajeError", "Error: " + e.getMessage());
+            String err = "Error de asignación: " + e.getMessage();
+            ra.addFlashAttribute("error", err);
+            ra.addFlashAttribute("mensajeError", err);
         }
         return "redirect:/api/asignacion/asignar/compania";
     }
@@ -87,9 +95,13 @@ public class AsignacionController {
         try {
             UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
             asignacionService.AsignarCuerpo(ejecutor.getId(), usuarioId, idCuerpo);
-            ra.addFlashAttribute("mensajeExito", "El usuario ha sido movido al cuerpo indicado.");
+            String txt = "Asignación exitosa: El usuario (ID: " + usuarioId + ") ha sido asignado al cuerpo (ID: " + idCuerpo + ").";
+            ra.addFlashAttribute("mensaje", txt);
+            ra.addFlashAttribute("mensajeExito", txt);
         } catch (Exception e) {
-            ra.addFlashAttribute("mensajeError", "Error: " + e.getMessage());
+            String err = "Error de asignación: " + e.getMessage();
+            ra.addFlashAttribute("error", err);
+            ra.addFlashAttribute("mensajeError", err);
         }
         return "redirect:/api/asignacion/asignar/cuerpo";
     }
@@ -109,9 +121,13 @@ public class AsignacionController {
         try {
             UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
             asignacionService.AsignarServicio(ejecutor.getId(), usuarioId, idServicio);
-            ra.addFlashAttribute("mensajeExito", "El servicio ha sido asignado al usuario indicado.");
+            String txt = "Asignación exitosa: El servicio (ID: " + idServicio + ") ha sido asignado al usuario (ID: " + usuarioId + ").";
+            ra.addFlashAttribute("mensaje", txt);
+            ra.addFlashAttribute("mensajeExito", txt);
         } catch (Exception e) {
-            ra.addFlashAttribute("mensajeError", "Error: " + e.getMessage());
+            String err = "Error de asignación: " + e.getMessage();
+            ra.addFlashAttribute("error", err);
+            ra.addFlashAttribute("mensajeError", err);
         }
         return "redirect:/api/asignacion/asignar/servicio";
     }

@@ -9,6 +9,10 @@ import com.defensa.gestion_militar.Enum.Recurso;
 import com.defensa.gestion_militar.Mappers.*;
 import com.defensa.gestion_militar.Repositorios.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -51,16 +55,77 @@ public class UsuariosService {
                 .collect(Collectors.toList());
     }
 
+    public Page<UsuarioResponseDTO> listarUsuariosPaginados(Boolean estado, int page, int size, String sortBy, String sortDir) {
+        UsuarioEntity ejecutor = null;
+        try {
+            ejecutor = obtenerUsuarioLogueado();
+        } catch (Exception ignored) {
+        }
+
+        String campo = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
+            case "nombre" -> "nombre";
+            case "apellido" -> "apellido";
+            case "email" -> "email";
+            case "estado" -> "estado";
+            default -> "id";
+        };
+        Sort sort = "desc".equalsIgnoreCase(sortDir) ? Sort.by(campo).descending() : Sort.by(campo).ascending();
+        Pageable pageable = PageRequest.of(Math.max(0, page), size > 0 ? size : 10, sort);
+
+        Page<UsuarioEntity> pagina;
+        boolean esSuboficial = (ejecutor != null && ejecutor.getRol() != null && "ROLE_SUBOFICIAL".equalsIgnoreCase(ejecutor.getRol().getNombre()));
+        boolean esSoldado = (ejecutor != null && ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre()));
+
+        if (esSoldado) {
+            pagina = Page.empty(pageable);
+        } else if (esSuboficial) {
+            // Regla de Negocio: Los suboficiales solo pueden ver los usuarios de tipo SOLDADO
+            if (estado != null) {
+                pagina = repo_user.findByRol_NombreAndEstado("ROLE_SOLDADO", estado, pageable);
+            } else {
+                pagina = repo_user.findByRol_Nombre("ROLE_SOLDADO", pageable);
+            }
+        } else {
+            if (estado != null) {
+                pagina = repo_user.findByEstado(estado, pageable);
+            } else {
+                pagina = repo_user.findAll(pageable);
+            }
+        }
+        return pagina.map(usuarioMapper::toDTO);
+    }
+
     public UsuarioResponseDTO obtenerUserPorId(Long idAdmin, Long idUser) {
-        return repo_user.findById(idUser)
-                .map(usuarioMapper::toDTO)
-                .orElse(null);
+        UsuarioEntity ejecutor = repo_user.findById(idAdmin).orElse(null);
+        UsuarioEntity objetivo = repo_user.findById(idUser)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado con ID: " + idUser));
+
+        // Todo usuario tiene permitido consultar sus propios datos de perfil
+        if (ejecutor != null && ejecutor.getId().equals(objetivo.getId())) {
+            return usuarioMapper.toDTO(objetivo);
+        }
+
+        if (ejecutor != null && ejecutor.getRol() != null && "ROLE_SUBOFICIAL".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+            if (objetivo.getRol() == null || !"ROLE_SOLDADO".equalsIgnoreCase(objetivo.getRol().getNombre())) {
+                throw new RuntimeException("Acceso restringido: Los suboficiales solo pueden consultar usuarios de tipo SOLDADO.");
+            }
+        }
+
+        if (ejecutor != null && ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+            throw new RuntimeException("Acceso denegado: Un soldado no tiene permisos para consultar otros usuarios.");
+        }
+
+        return usuarioMapper.toDTO(objetivo);
     }
 
     public UsuarioEntity validarLogin(String email, String contrasenia) {
         String cleanEmail = (email != null) ? email.trim() : "";
         UsuarioEntity user = repo_user.findByEmail(cleanEmail)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado con el email: " + cleanEmail));
+
+        if (Boolean.FALSE.equals(user.getEstado())) {
+            throw new RuntimeException("El usuario se encuentra dado de baja (inactivo). Contacte al administrador.");
+        }
 
         boolean coincide = false;
         if (user.getContrasenia() != null) {
@@ -108,7 +173,30 @@ public class UsuariosService {
             }
         }
 
-        repo_user.deleteById(idABorrar);
+        objetivo.setEstado(false);
+        repo_user.save(objetivo);
+    }
+
+    public void reactivarUsuario(Long idEjecutor, Long idUsuario) {
+        UsuarioEntity ejecutor = repo_user.findById(idEjecutor)
+                .orElseThrow(() -> new RuntimeException("Usuario ejecutor no encontrado"));
+
+        if (!ejecutor.tienePermiso(Recurso.USUARIO, Accion.MODIFICAR)) {
+            throw new RuntimeException("Acceso Denegado: No tiene permisos para reactivar usuarios.");
+        }
+
+        UsuarioEntity objetivo = repo_user.findById(idUsuario)
+                .orElseThrow(() -> new RuntimeException("El usuario no existe."));
+
+        if (ejecutor.getRol() != null && objetivo.getRol() != null) {
+            if (ejecutor.getRol().getNivelJerarquia() <= objetivo.getRol().getNivelJerarquia()) {
+                throw new RuntimeException(
+                        "Jerarquía insuficiente: No puedes reactivar a un usuario de igual o mayor rango.");
+            }
+        }
+
+        objetivo.setEstado(true);
+        repo_user.save(objetivo);
     }
 
     public UsuarioEntity obtenerUsuarioLogueado() {
@@ -209,8 +297,32 @@ public class UsuariosService {
     }
 
     public void asignarDestinos(AsignacionRequestDTO dto) {
+        UsuarioEntity ejecutor = null;
+        try {
+            ejecutor = obtenerUsuarioLogueado();
+        } catch (Exception ignored) {
+        }
+
         UsuarioEntity usuario = repo_user.findById(dto.idUsuario())
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado con ID: " + dto.idUsuario()));
+
+        if (ejecutor != null) {
+            if (ejecutor.getId().equals(usuario.getId())) {
+                throw new RuntimeException("Denegado: No puedes autoasignarte recursos o destinos.");
+            }
+            if (ejecutor.getRol() != null && usuario.getRol() != null) {
+                boolean esSuboficial = "ROLE_SUBOFICIAL".equalsIgnoreCase(ejecutor.getRol().getNombre()) || (ejecutor.getRol().getNivelJerarquia() != null && ejecutor.getRol().getNivelJerarquia() == 2);
+                boolean esOficialDestino = "ROLE_OFICIAL".equalsIgnoreCase(usuario.getRol().getNombre()) || (usuario.getRol().getNivelJerarquia() != null && usuario.getRol().getNivelJerarquia() >= 3);
+                if (esSuboficial && esOficialDestino) {
+                    throw new RuntimeException("Jerarquía insuficiente: Un suboficial no puede asignar ningún tipo de recurso a un Oficial.");
+                }
+                int nivelEjecutor = ejecutor.getRol().getNivelJerarquia() != null ? ejecutor.getRol().getNivelJerarquia() : 1;
+                int nivelDestino = usuario.getRol().getNivelJerarquia() != null ? usuario.getRol().getNivelJerarquia() : 1;
+                if (nivelEjecutor <= nivelDestino) {
+                    throw new RuntimeException("Jerarquía insuficiente: No puedes asignar recursos a personal de igual o mayor rango (" + usuario.getRol().getNombre() + ").");
+                }
+            }
+        }
 
         if (dto.idCuartel() != null) {
             CuartelEntity cuartel = repoCuarteles.findById(dto.idCuartel())
@@ -249,25 +361,45 @@ public class UsuariosService {
     }
 
     public List<UsuarioResponseDTO> obtenerUsuariosPorCuartel(Long idCuartel) {
+        UsuarioEntity ejecutor = null;
+        try { ejecutor = obtenerUsuarioLogueado(); } catch (Exception ignored) {}
+        boolean esSuboficial = (ejecutor != null && ejecutor.getRol() != null && "ROLE_SUBOFICIAL".equalsIgnoreCase(ejecutor.getRol().getNombre()));
+
         return repo_user.findByCuartelId(idCuartel).stream()
+                .filter(u -> !esSuboficial || (u.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(u.getRol().getNombre())))
                 .map(usuarioMapper::toDTO)
                 .collect(Collectors.toList());
     }
 
     public List<UsuarioResponseDTO> obtenerUsuariosPorCompania(Long idCompania) {
+        UsuarioEntity ejecutor = null;
+        try { ejecutor = obtenerUsuarioLogueado(); } catch (Exception ignored) {}
+        boolean esSuboficial = (ejecutor != null && ejecutor.getRol() != null && "ROLE_SUBOFICIAL".equalsIgnoreCase(ejecutor.getRol().getNombre()));
+
         return repo_user.findByCompaniaId(idCompania).stream()
+                .filter(u -> !esSuboficial || (u.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(u.getRol().getNombre())))
                 .map(usuarioMapper::toDTO)
                 .collect(Collectors.toList());
     }
 
     public List<UsuarioResponseDTO> obtenerUsuariosPorCuerpo(Long idCuerpo) {
+        UsuarioEntity ejecutor = null;
+        try { ejecutor = obtenerUsuarioLogueado(); } catch (Exception ignored) {}
+        boolean esSuboficial = (ejecutor != null && ejecutor.getRol() != null && "ROLE_SUBOFICIAL".equalsIgnoreCase(ejecutor.getRol().getNombre()));
+
         return repo_user.findByCuerpoId(idCuerpo).stream()
+                .filter(u -> !esSuboficial || (u.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(u.getRol().getNombre())))
                 .map(usuarioMapper::toDTO)
                 .collect(Collectors.toList());
     }
 
     public List<UsuarioResponseDTO> obtenerUsuariosPorServicio(Long idServicio) {
+        UsuarioEntity ejecutor = null;
+        try { ejecutor = obtenerUsuarioLogueado(); } catch (Exception ignored) {}
+        boolean esSuboficial = (ejecutor != null && ejecutor.getRol() != null && "ROLE_SUBOFICIAL".equalsIgnoreCase(ejecutor.getRol().getNombre()));
+
         return repo_user.findByServiciosRealizados_Servicio_Id(idServicio).stream()
+                .filter(u -> !esSuboficial || (u.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(u.getRol().getNombre())))
                 .map(usuarioMapper::toDTO)
                 .collect(Collectors.toList());
     }

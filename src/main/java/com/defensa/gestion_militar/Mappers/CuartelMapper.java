@@ -12,12 +12,14 @@ import org.mapstruct.MappingTarget;
 public interface CuartelMapper {
     // Entidad -> ResponseDTO
     @Mapping(source = "nombre_cuartel", target = "nombreCuartel")
+    @Mapping(source = "estado", target = "estado")
     @Mapping(target = "cantidadCompanias", expression = "java(cuartel.getCompanias() != null ? cuartel.getCompanias().size() : 0)")
     CuartelResponseDTO toDTO(CuartelEntity cuartel);
 
     // RequestDTO -> Entidad (Para crear)
     @Mapping(source = "nombreCuartel", target = "nombre_cuartel")
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "estado", ignore = true)
     @Mapping(target = "usuarios", ignore = true)
     @Mapping(target = "companias", ignore = true)
     CuartelEntity toEntity(CuartelRequestDTO dto);
@@ -25,6 +27,7 @@ public interface CuartelMapper {
     // Actualizar una entidad existente (Para editar)
     @Mapping(source = "nombreCuartel", target = "nombre_cuartel")
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "estado", ignore = true)
     @Mapping(target = "usuarios", ignore = true)
     @Mapping(target = "companias", ignore = true)
     void updateEntity(@MappingTarget CuartelEntity cuartelExistente, CuartelRequestDTO dto);

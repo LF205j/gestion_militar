@@ -19,7 +19,6 @@ public class UsuarioModel extends IdentificableModel {
     private Integer rango;
     private Integer nroLista;
     private String turno;
-    private String estado;
     private String nombreCompania;
     private String nombreCuartel;
     private String nombreComando;

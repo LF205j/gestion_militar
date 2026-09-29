@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -27,7 +27,73 @@
     <!-- 2. Alertas del Sistema -->
     <div th:replace="~{fragments/alertas :: alertas_sistema}"></div>
 
-    <!-- 3. Tabla Moderna SaaS -->
+    <!-- Aviso contextual para Soldado -->
+    <div sec:authorize="hasRole('SOLDADO')" class="aviso-perfil-militar">
+        <i class="fa-solid fa-id-badge"></i>
+        <div class="d-flex align-items-center flex-wrap gap-1">
+            <strong>Perfil Soldado:</strong>
+            <span>Visualizando exclusivamente su <strong>Compañía Asignada</strong>.</span>
+            <span class="badge-tag-alcance"><i class="fa-solid fa-lock me-1"></i>Solo lectura</span>
+        </div>
+    </div>
+
+    <!-- 3. Barra de Filtros de Consulta (Estado y Ordenamiento) -->
+    <div class="tarjeta-filtros-consulta">
+        <form th:action="@{/api/compania/consultar}" method="get" class="row g-3 align-items-end">
+            <!-- Filtro de Estado: Activo (1/true) / Inactivo (0/false) / Todos -->
+            <div class="col-md-4 col-sm-6">
+                <div class="filtro-control-grupo">
+                    <label for="filtroEstado" class="filtro-label">
+                        <i class="fa-solid fa-filter me-1"></i> Estado
+                    </label>
+                    <select id="filtroEstado" name="estado" class="filtro-select">
+                        <option value="" th:selected="${estado == null}">Todos los Estados</option>
+                        <option value="true" th:selected="${estado != null and estado == true}">Activos (1 / true)</option>
+                        <option value="false" th:selected="${estado != null and estado == false}">Inactivos (0 / false)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Filtro de Ordenar Por -->
+            <div class="col-md-3 col-sm-6">
+                <div class="filtro-control-grupo">
+                    <label for="filtroSortBy" class="filtro-label">
+                        <i class="fa-solid fa-arrow-down-a-z me-1"></i> Ordenar Por
+                    </label>
+                    <select id="filtroSortBy" name="sortBy" class="filtro-select">
+                        <option value="id" th:selected="${sortBy == 'id'}">Código (ID)</option>
+                        <option value="actividad_principal" th:selected="${sortBy == 'actividad_principal' or sortBy == 'actividadPrincipal' or sortBy == 'actividad'}">Actividad Principal</option>
+                        <option value="estado" th:selected="${sortBy == 'estado'}">Estado</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Filtro de Dirección -->
+            <div class="col-md-3 col-sm-6">
+                <div class="filtro-control-grupo">
+                    <label for="filtroSortDir" class="filtro-label">
+                        <i class="fa-solid fa-arrow-up-wide-short me-1"></i> Dirección
+                    </label>
+                    <select id="filtroSortDir" name="sortDir" class="filtro-select">
+                        <option value="asc" th:selected="${sortDir == 'asc'}">Ascendente (A-Z, 1-9)</option>
+                        <option value="desc" th:selected="${sortDir == 'desc'}">Descendente (Z-A, 9-1)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Botones Filtrar y Limpiar -->
+            <div class="col-md-2 col-sm-6 d-flex gap-2">
+                <button type="submit" class="btn-filtro-aplicar flex-grow-1" title="Aplicar filtros">
+                    <i class="fa-solid fa-magnifying-glass"></i> Filtrar
+                </button>
+                <a th:href="@{/api/compania/consultar}" class="btn-filtro-limpiar" title="Restablecer filtros">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- 4. Tabla Moderna SaaS -->
     <div class="tarjeta-tabla-saas">
         <div class="table-responsive">
             <table class="tabla-moderna">
@@ -35,29 +101,37 @@
                     <tr>
                         <th class="ps-4" style="width: 120px;">Código</th>
                         <th>Actividad Principal / Especialidad</th>
+                        <th>Estado</th>
                         <th class="text-end pe-4">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr th:each="c : ${companias}">
+                    <tr th:each="c : ${companias.content}">
                         <td class="ps-4">
                             <span class="badge-pildora-gray fw-bold" th:text="'#' + ${c.id}"></span>
                         </td>
                         <td>
                             <span class="fw-bold text-dark fs-6" th:text="${c.actividadPrincipal}"></span>
                         </td>
-                        <!-- Columna de Acciones (Editar y Eliminar) -->
-                        <td class="pe-4" th:replace="~{fragments/table :: columna_acciones(
+                        <!-- Badge de Estado (Activo 1 / Inactivo 0) -->
+                        <td th:replace="~{fragments/table :: badge_estado(${c.estado})}"></td>
+                        <!-- Columna de Acciones (Editar, Baja Lógica, Reactivar) -->
+                        <td class="pe-4" th:replace="~{fragments/table :: columna_acciones_estado(
                             '/api/compania/editar?id=' + ${c.id}, 
-                            '/api/compania/eliminar?id=' + ${c.id}
+                            '/api/compania/eliminar?id=' + ${c.id},
+                            '/api/compania/reactivar?id=' + ${c.id},
+                            ${c.estado}
                         )}"></td>
                     </tr>
-                    <tr th:if="${#lists.isEmpty(companias)}" 
-                        th:replace="~{fragments/table :: fila_vacia(3, 'No se encontraron compañías militares registradas.')}">
+                    <tr th:if="${companias.empty}" 
+                        th:replace="~{fragments/table :: fila_vacia(4, 'No se encontraron compañías militares registradas con los criterios seleccionados.')}">
                     </tr>
                 </tbody>
             </table>
         </div>
+
+        <!-- 5. Barra de Paginación SaaS -->
+        <div th:replace="~{fragments/paginacion :: barra_paginacion(${companias}, '/api/compania/consultar', ${estado}, ${sortBy}, ${sortDir})}"></div>
     </div>
 
 </main>

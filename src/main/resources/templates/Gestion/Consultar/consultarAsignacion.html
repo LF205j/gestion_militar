@@ -107,6 +107,7 @@
                         <th>Cuartel</th>
                         <th>Compañía</th>
                         <th>Cuerpo</th>
+                        <th>Estado</th>
                         <th class="pe-4">Servicios</th>
                     </tr>
                 </thead>
@@ -123,6 +124,8 @@
                         <td th:text="${u.nombreCuartel != null ? u.nombreCuartel : 'Sin Asignar'}"></td>
                         <td th:text="${u.nombreCompania != null ? u.nombreCompania : 'Sin Asignar'}"></td>
                         <td th:text="${u.nombreCuerpo != null ? u.nombreCuerpo : 'Sin Asignar'}"></td>
+                        <!-- Badge de Estado (Activo 1 / Inactivo 0) -->
+                        <td th:replace="~{fragments/table :: badge_estado(${u.estado})}"></td>
                         <td class="pe-4">
                             <span th:if="${u.nombresServicios != null and not #lists.isEmpty(u.nombresServicios)}"
                                   th:text="${#strings.listJoin(u.nombresServicios, ', ')}"
@@ -132,7 +135,7 @@
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(usuariosAsignados)}"
-                        th:replace="~{fragments/table :: fila_vacia(8, 'No se encontraron registros de militares asignados para el criterio consultado.')}">
+                        th:replace="~{fragments/table :: fila_vacia(9, 'No se encontraron registros de militares asignados para el criterio consultado.')}">
                     </tr>
                 </tbody>
             </table>

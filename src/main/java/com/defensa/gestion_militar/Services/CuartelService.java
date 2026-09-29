@@ -10,6 +10,13 @@ import com.defensa.gestion_militar.Mappers.CuartelMapper;
 import com.defensa.gestion_militar.Repositorios.Repo_Cuarteles;
 import com.defensa.gestion_militar.Repositorios.Repo_Usuarios;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -27,10 +34,55 @@ public class CuartelService {
     @Autowired
     private Repo_Usuarios repoUsuarios;
 
+    private UsuarioEntity obtenerUsuarioLogueado() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getName())) {
+            return null;
+        }
+        Object principal = authentication.getPrincipal();
+        String email = (principal instanceof UserDetails)
+                ? ((UserDetails) principal).getUsername()
+                : principal.toString();
+        return repoUsuarios.findByEmail(email).orElse(null);
+    }
+
     public List<CuartelResponseDTO> obtenerTodosLosCuarteles() {
         return repoCuarteles.findAll().stream()
                 .map(cuartelMapper::toDTO)
                 .collect(Collectors.toList());
+    }
+
+    public Page<CuartelResponseDTO> listarCuartelesPaginados(Boolean estado, int page, int size, String sortBy, String sortDir) {
+        String campo = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
+            case "nombre", "nombre_cuartel", "nombrecuartel" -> "nombre_cuartel";
+            case "ubicacion" -> "ubicacion";
+            case "estado" -> "estado";
+            default -> "id";
+        };
+        Sort sort = "desc".equalsIgnoreCase(sortDir) ? Sort.by(campo).descending() : Sort.by(campo).ascending();
+        Pageable pageable = PageRequest.of(Math.max(0, page), size > 0 ? size : 10, sort);
+
+        // Regla de Negocio: Los soldados solo pueden ver SU Cuartel asignado
+        UsuarioEntity ejecutor = obtenerUsuarioLogueado();
+        if (ejecutor != null && ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+            CuartelEntity cuartel = ejecutor.getCuartel();
+            if (cuartel == null) {
+                return Page.empty(pageable);
+            }
+            if (estado != null && !cuartel.getEstado().equals(estado)) {
+                return Page.empty(pageable);
+            }
+            return new PageImpl<>(List.of(cuartelMapper.toDTO(cuartel)), pageable, 1);
+        }
+
+        Page<CuartelEntity> pagina;
+        if (estado != null) {
+            pagina = repoCuarteles.findByEstado(estado, pageable);
+        } else {
+            pagina = repoCuarteles.findAll(pageable);
+        }
+        return pagina.map(cuartelMapper::toDTO);
     }
 
     public CuartelResponseDTO obtenerCuartelPorId(Long idAdmin, Long idCuartel) {
@@ -40,6 +92,12 @@ public class CuartelService {
         // 1. Verificación de permiso
         if (!ejecutor.tienePermiso(Recurso.CUARTEL, Accion.CONSULTAR)) {
             throw new RuntimeException("Acceso Denegado: No tiene permisos para consultar cuarteles.");
+        }
+
+        if (ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+            if (ejecutor.getCuartel() == null || !ejecutor.getCuartel().getId().equals(idCuartel)) {
+                throw new RuntimeException("Acceso restringido: Como soldado solo puedes consultar tu propio cuartel asignado.");
+            }
         }
 
         return repoCuarteles.findById(idCuartel)
@@ -61,10 +119,31 @@ public class CuartelService {
             throw new RuntimeException("Denegado: No puedes eliminar el cuartel al que perteneces actualmente.");
         }
 
-        if (!repoCuarteles.existsById(idCuartel)) {
-            throw new RuntimeException("El cuartel que desea borrar ya no existe.");
+        // 3. Regla de Integridad Operativa: No dar de baja cuarteles con personal militar asignado
+        List<UsuarioEntity> usuariosEnCuartel = repoUsuarios.findByCuartelId(idCuartel);
+        if (!usuariosEnCuartel.isEmpty()) {
+            throw new RuntimeException("Acción denegada: Existen " + usuariosEnCuartel.size() +
+                    " efectivos militares asignados a este cuartel. Debe reasignarlos a otra base antes de darlo de baja.");
         }
-        repoCuarteles.deleteById(idCuartel);
+
+        CuartelEntity cuartel = repoCuarteles.findById(idCuartel)
+                .orElseThrow(() -> new RuntimeException("El cuartel que desea borrar ya no existe."));
+        cuartel.setEstado(false);
+        repoCuarteles.save(cuartel);
+    }
+
+    public void reactivarCuartel(Long idAdmin, Long idCuartel) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+
+        if (!ejecutor.tienePermiso(Recurso.CUARTEL, Accion.MODIFICAR)) {
+            throw new RuntimeException("Acceso Denegado: No tiene permisos para reactivar cuarteles.");
+        }
+
+        CuartelEntity cuartel = repoCuarteles.findById(idCuartel)
+                .orElseThrow(() -> new RuntimeException("Cuartel no encontrado con ID: " + idCuartel));
+        cuartel.setEstado(true);
+        repoCuarteles.save(cuartel);
     }
 
     public void guardarCuartel(Long idAdmin, CuartelRequestDTO dto) {

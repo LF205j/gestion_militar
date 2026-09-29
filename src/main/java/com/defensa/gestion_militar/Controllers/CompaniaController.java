@@ -26,8 +26,18 @@ public class CompaniaController {
     // ==========================================
 
     @GetMapping("/consultar")
-    public String obtenerFormularioCompaniaPorId(Model model) {
-        model.addAttribute("companias", companiaService.obtenerTodasLasCompanias());
+    public String consultarCompanias(
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "estado", required = false) Boolean estado,
+            @RequestParam(value = "sortBy", defaultValue = "id") String sortBy,
+            @RequestParam(value = "sortDir", defaultValue = "asc") String sortDir,
+            Model model) {
+        var pagina = companiaService.listarCompaniasPaginadas(estado, page, 10, sortBy, sortDir);
+        model.addAttribute("companias", pagina);
+        model.addAttribute("estado", estado);
+        model.addAttribute("sortBy", sortBy);
+        model.addAttribute("sortDir", sortDir);
+        model.addAttribute("urlBase", "/api/compania/consultar");
         return "Gestion/Consultar/consultarCompania";
     }
 
@@ -38,10 +48,26 @@ public class CompaniaController {
             CompaniaResponseDTO companiaEncontrada = companiaService.obtenerCompaniaPorId(usuario.getId(), id);
             model.addAttribute("compania", companiaEncontrada);
         } catch (Exception e) {
-            model.addAttribute("error", "No se encontró ninguna compañía con el ID: " + id);
+            model.addAttribute("error", e.getMessage());
         }
-        model.addAttribute("companias", companiaService.obtenerTodasLasCompanias());
+        model.addAttribute("companias", companiaService.listarCompaniasPaginadas(null, 0, 10, "id", "asc"));
+        model.addAttribute("estado", null);
+        model.addAttribute("sortBy", "id");
+        model.addAttribute("sortDir", "asc");
+        model.addAttribute("urlBase", "/api/compania/consultar");
         return "Gestion/Consultar/consultarCompania";
+    }
+
+    @GetMapping("/reactivar")
+    public String reactivarCompania(@RequestParam("id") Long id, RedirectAttributes ra) {
+        UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
+        try {
+            companiaService.reactivarCompania(usuario.getId(), id);
+            ra.addFlashAttribute("mensaje", "Compañía con ID " + id + " reactivada con éxito (Alta lógica).");
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", "Error al reactivar compañía: " + e.getMessage());
+        }
+        return "redirect:/api/compania/consultar";
     }
 
     // ==========================================
@@ -131,7 +157,7 @@ public class CompaniaController {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
         try {
             companiaService.eliminarCompania(usuario.getId(), id);
-            ra.addFlashAttribute("mensaje", "Compañía con ID " + id + " eliminada con éxito.");
+            ra.addFlashAttribute("mensaje", "Compañía con ID " + id + " dada de baja con éxito (Baja lógica).");
         } catch (Exception e) {
             ra.addFlashAttribute("error", e.getMessage());
         }

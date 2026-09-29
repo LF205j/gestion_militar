@@ -16,8 +16,8 @@
 
 <main class="area-gestion-militar">
     <div th:replace="~{fragments/cardEliminacion :: card_eliminacion(
-        'Baja Definitiva de Cuartel', 
-        'Acción destructiva no reversible', 
+        'Baja Lógica de Cuartel', 
+        'El cuartel pasará a estado inactivo (se conservan compañías y efectivos)', 
         ${detalleElemento}, 
         '/api/cuartel/eliminar', 
         '/api/cuartel/consultar'

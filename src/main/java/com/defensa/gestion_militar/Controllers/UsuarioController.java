@@ -22,8 +22,18 @@ public class UsuarioController {
     // ==========================================
 
     @GetMapping("/consultar")
-    public String obtenerFormularioUsuarioPorId(Model model) {
-        model.addAttribute("usuarios", usuariosService.obtenerTodoElPersonal());
+    public String consultarUsuarios(
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "estado", required = false) Boolean estado,
+            @RequestParam(value = "sortBy", defaultValue = "id") String sortBy,
+            @RequestParam(value = "sortDir", defaultValue = "asc") String sortDir,
+            Model model) {
+        var pagina = usuariosService.listarUsuariosPaginados(estado, page, 10, sortBy, sortDir);
+        model.addAttribute("usuarios", pagina);
+        model.addAttribute("estado", estado);
+        model.addAttribute("sortBy", sortBy);
+        model.addAttribute("sortDir", sortDir);
+        model.addAttribute("urlBase", "/api/usuario/consultar");
         return "Gestion/Consultar/consultarUsuario";
     }
 
@@ -38,10 +48,26 @@ public class UsuarioController {
                 model.addAttribute("error", "No se encontró ningún usuario con el ID: " + id);
             }
         } catch (Exception e) {
-            model.addAttribute("error", "Error al consultar usuario: " + e.getMessage());
+            model.addAttribute("error", e.getMessage());
         }
-        model.addAttribute("usuarios", usuariosService.obtenerTodoElPersonal());
+        model.addAttribute("usuarios", usuariosService.listarUsuariosPaginados(null, 0, 10, "id", "asc"));
+        model.addAttribute("estado", null);
+        model.addAttribute("sortBy", "id");
+        model.addAttribute("sortDir", "asc");
+        model.addAttribute("urlBase", "/api/usuario/consultar");
         return "Gestion/Consultar/consultarUsuario";
+    }
+
+    @GetMapping("/reactivar")
+    public String reactivarUsuario(@RequestParam("id") Long id, RedirectAttributes ra) {
+        UsuarioEntity usuarioLogueado = usuariosService.obtenerUsuarioLogueado();
+        try {
+            usuariosService.reactivarUsuario(usuarioLogueado.getId(), id);
+            ra.addFlashAttribute("mensaje", "Efectivo con ID " + id + " reactivado con éxito (Alta lógica).");
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", "No se pudo reactivar: " + e.getMessage());
+        }
+        return "redirect:/api/usuario/consultar";
     }
 
     // ==========================================
@@ -138,7 +164,7 @@ public class UsuarioController {
         UsuarioEntity usuarioLogueado = usuariosService.obtenerUsuarioLogueado();
         try {
             usuariosService.eliminarUsuario(usuarioLogueado.getId(), id);
-            ra.addFlashAttribute("mensaje", "Usuario con ID " + id + " eliminado con éxito.");
+            ra.addFlashAttribute("mensaje", "Efectivo con ID " + id + " dado de baja con éxito (Baja lógica).");
         } catch (Exception e) {
             ra.addFlashAttribute("error", "No se pudo eliminar: " + e.getMessage());
         }

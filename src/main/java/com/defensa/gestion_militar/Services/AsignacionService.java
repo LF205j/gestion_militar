@@ -27,6 +27,26 @@ public class AsignacionService {
     @Autowired
     private Repo_RealizarServicio repoRealizarServicio;
 
+    private void validarJerarquiaAsignacion(UsuarioEntity ejecutor, UsuarioEntity usuarioDestino) {
+        if (ejecutor.getRol() != null && usuarioDestino.getRol() != null) {
+            boolean esSuboficial = "ROLE_SUBOFICIAL".equalsIgnoreCase(ejecutor.getRol().getNombre()) 
+                                   || (ejecutor.getRol().getNivelJerarquia() != null && ejecutor.getRol().getNivelJerarquia() == 2);
+            boolean esOficialDestino = "ROLE_OFICIAL".equalsIgnoreCase(usuarioDestino.getRol().getNombre()) 
+                                   || (usuarioDestino.getRol().getNivelJerarquia() != null && usuarioDestino.getRol().getNivelJerarquia() >= 3);
+
+            if (esSuboficial && esOficialDestino) {
+                throw new RuntimeException("Jerarquía insuficiente: Un suboficial no puede asignar ningún tipo de recurso a un Oficial.");
+            }
+
+            int nivelEjecutor = ejecutor.getRol().getNivelJerarquia() != null ? ejecutor.getRol().getNivelJerarquia() : 1;
+            int nivelDestino = usuarioDestino.getRol().getNivelJerarquia() != null ? usuarioDestino.getRol().getNivelJerarquia() : 1;
+
+            if (nivelEjecutor <= nivelDestino) {
+                throw new RuntimeException("Jerarquía insuficiente: No puedes asignar recursos a personal de igual o mayor rango (" + usuarioDestino.getRol().getNombre() + ").");
+            }
+        }
+    }
+
     public void AsignarCuartel(Long idOficialLogueado, Long idUsuario, Long idCuartel) {
         UsuarioEntity ejecutor = repoUsuario.findById(idOficialLogueado)
                 .orElseThrow(() -> new RuntimeException("Oficial ejecutor no encontrado"));
@@ -41,6 +61,8 @@ public class AsignacionService {
 
         UsuarioEntity usuario = repoUsuario.findById(idUsuario)
                 .orElseThrow(() -> new RuntimeException("Usuario a asignar no encontrado"));
+
+        validarJerarquiaAsignacion(ejecutor, usuario);
 
         CuartelEntity cuartel = repoCuartel.findById(idCuartel)
                 .orElseThrow(() -> new RuntimeException("Cuartel de destino no encontrado"));
@@ -64,12 +86,7 @@ public class AsignacionService {
         UsuarioEntity usuario = repoUsuario.findById(idUsuario)
                 .orElseThrow(() -> new RuntimeException("Usuario a asignar no encontrado"));
 
-        if (ejecutor.getRol() != null && usuario.getRol() != null) {
-            if (ejecutor.getRol().getNivelJerarquia() <= usuario.getRol().getNivelJerarquia()) {
-                throw new RuntimeException(
-                        "Jerarquía insuficiente: No puedes asignar compañía a personal de igual o mayor rango.");
-            }
-        }
+        validarJerarquiaAsignacion(ejecutor, usuario);
 
         CompaniaEntity compania = repoCompania.findById(idCompania)
                 .orElseThrow(() -> new RuntimeException("Compañía de destino no encontrada"));
@@ -97,6 +114,8 @@ public class AsignacionService {
         UsuarioEntity usuario = repoUsuario.findById(idUsuario)
                 .orElseThrow(() -> new RuntimeException("Usuario a asignar no encontrado"));
 
+        validarJerarquiaAsignacion(ejecutor, usuario);
+
         CuerpoEntity cuerpo = repoCuerpo.findById(idCuerpo)
                 .orElseThrow(() -> new RuntimeException("Cuerpo de destino no encontrado"));
 
@@ -112,8 +131,14 @@ public class AsignacionService {
             throw new RuntimeException("Acceso Denegado: Su rango no permite realizar asignaciones de servicio.");
         }
 
+        if (ejecutor.getId().equals(idUsuario)) {
+            throw new RuntimeException("Denegado: No puedes asignarte servicios a ti mismo.");
+        }
+
         UsuarioEntity usuario = repoUsuario.findById(idUsuario)
                 .orElseThrow(() -> new RuntimeException("Usuario a asignar no encontrado"));
+
+        validarJerarquiaAsignacion(ejecutor, usuario);
 
         ServiciosEntity servicio = repoServicio.findById(idServicio)
                 .orElseThrow(() -> new RuntimeException("Servicio de destino no encontrado"));
@@ -144,8 +169,14 @@ public class AsignacionService {
             throw new RuntimeException("Acceso Denegado: Su rango no permite realizar asignaciones de servicio.");
         }
 
+        if (ejecutor.getId().equals(dto.idUsuario())) {
+            throw new RuntimeException("Denegado: No puedes asignarte servicios a ti mismo.");
+        }
+
         UsuarioEntity usuario = repoUsuario.findById(dto.idUsuario())
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado con ID: " + dto.idUsuario()));
+
+        validarJerarquiaAsignacion(ejecutor, usuario);
 
         ServiciosEntity servicio = repoServicio.findById(dto.idServicio())
                 .orElseThrow(() -> new RuntimeException("Servicio no encontrado con ID: " + dto.idServicio()));

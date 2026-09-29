@@ -565,3 +565,202 @@ body {
     color: #ef4444;
 }
 
+.btn-accion-tabla.restore:hover {
+    background-color: #dcfce7;
+    color: #16a34a;
+}
+
+/* --------------------------------------------------------------------------
+   8. BADGES DE ESTADO (ACTIVO 1 / INACTIVO 0)
+   -------------------------------------------------------------------------- */
+.badge-estado-activo {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 50px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background-color: #dcfce7;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+}
+
+.badge-estado-inactivo {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 50px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background-color: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+/* --------------------------------------------------------------------------
+   9. TARJETA Y CONTROLES DE FILTROS DE CONSULTA
+   -------------------------------------------------------------------------- */
+.tarjeta-filtros-consulta {
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+    padding: 1.1rem 1.4rem;
+    margin-bottom: 1.25rem;
+}
+
+.filtro-control-grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.filtro-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.filtro-select {
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background-color: #f8fafc;
+    color: #1e293b;
+    font-size: 0.88rem;
+    padding: 0 0.75rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.filtro-select:focus {
+    outline: none;
+    border-color: #3b82f6;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.btn-filtro-aplicar {
+    height: 38px;
+    background: #1e293b;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 0 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: background 0.2s ease, transform 0.1s ease;
+    cursor: pointer;
+}
+
+.btn-filtro-aplicar:hover {
+    background: #0f172a;
+    color: #ffffff;
+}
+
+.btn-filtro-limpiar {
+    height: 38px;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    padding: 0 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.btn-filtro-limpiar:hover {
+    background: #e2e8f0;
+    color: #1e293b;
+}
+
+/* --------------------------------------------------------------------------
+   10. CONTENEDOR DE PAGINACIÓN SAAS
+   -------------------------------------------------------------------------- */
+.paginacion-saas-container {
+    padding: 1rem 1.4rem;
+    background: #ffffff;
+    border-top: 1px solid #f1f5f9;
+    border-radius: 0 0 12px 12px;
+}
+
+.paginacion-saas-container .pagination .page-item .page-link {
+    color: #475569;
+    border-color: #e2e8f0;
+    font-weight: 500;
+    font-size: 0.85rem;
+    transition: all 0.15s ease;
+}
+
+.paginacion-saas-container .pagination .page-item.active .page-link {
+    background-color: #1e293b;
+    border-color: #1e293b;
+    color: #ffffff;
+}
+
+.paginacion-saas-container .pagination .page-item .page-link:hover:not(.disabled) {
+    background-color: #f1f5f9;
+    color: #0f172a;
+}
+
+/* --------------------------------------------------------------------------
+   11. AVISO TÁCTICO DE PERFIL Y ALCANCE (SOLDADO / SUBOFICIAL)
+   -------------------------------------------------------------------------- */
+.aviso-perfil-militar {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(15, 23, 42, 0.92) 100%) !important;
+    border: 1px solid #38bdf8 !important;
+    border-left: 5px solid #38bdf8 !important;
+    border-radius: 10px !important;
+    padding: 14px 20px !important;
+    color: #f8fafc !important;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4), 0 0 15px rgba(56, 189, 248, 0.2) !important;
+    display: flex !important;
+    align-items: center !important;
+    margin-bottom: 1.25rem !important;
+    font-size: 0.95rem !important;
+}
+
+.aviso-perfil-militar i {
+    color: #38bdf8 !important;
+    font-size: 1.4rem !important;
+    margin-right: 14px !important;
+    flex-shrink: 0 !important;
+    filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.6));
+}
+
+.aviso-perfil-militar strong {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.2px;
+}
+
+.aviso-perfil-militar span {
+    color: #f1f5f9 !important;
+}
+
+.aviso-perfil-militar .badge-tag-alcance {
+    background: rgba(56, 189, 248, 0.25) !important;
+    color: #bae6fd !important;
+    border: 1px solid rgba(56, 189, 248, 0.5) !important;
+    padding: 3px 9px !important;
+    border-radius: 6px !important;
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+    margin-left: 8px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.6px !important;
+}

@@ -12,6 +12,7 @@ import org.mapstruct.MappingTarget;
 public interface UsuarioRegistroMapper {
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "estado", ignore = true)
     @Mapping(target = "cuartel", ignore = true)
     @Mapping(target = "cuerpo", ignore = true)
     @Mapping(target = "compania", ignore = true)

@@ -11,6 +11,7 @@ import org.mapstruct.MappingTarget;
 public interface ServiciosMapper {
     @Mapping(source = "nombre_servicio", target = "nombreServicio")
     @Mapping(source = "descripcion_servicio", target = "descripcionServicio")
+    @Mapping(source = "estado", target = "estado")
     @Mapping(target = "descripcionRango", ignore = true) // El record ServiciosResponseDTO ya lo autocalcula en su
                                                          // constructor
     ServiciosResponseDTO toDTO(ServiciosEntity servicio);
@@ -18,12 +19,14 @@ public interface ServiciosMapper {
     @Mapping(source = "nombreServicio", target = "nombre_servicio")
     @Mapping(source = "descripcionServicio", target = "descripcion_servicio")
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "estado", ignore = true)
     @Mapping(target = "historialDeUso", ignore = true)
     ServiciosEntity toEntity(ServiciosRequestDTO dto);
 
     @Mapping(source = "nombreServicio", target = "nombre_servicio")
     @Mapping(source = "descripcionServicio", target = "descripcion_servicio")
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "estado", ignore = true)
     @Mapping(target = "historialDeUso", ignore = true)
     void updateEntity(@MappingTarget ServiciosEntity servicioExistente, ServiciosRequestDTO dto);
 }

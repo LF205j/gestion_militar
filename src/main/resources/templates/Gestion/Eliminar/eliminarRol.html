@@ -18,11 +18,11 @@
 
         <div class="encabezado-oscuro" style="background-color: #c0392b;">
             <div class="circulo-icono" style="background: rgba(255,255,255,0.2);">
-                <i class="fa-solid fa-trash-can"></i>
+                <i class="fa-solid fa-power-off"></i>
             </div>
             <div>
-                <h2 class="h5 mb-1" style="color: white; margin:0;">Baja Definitiva de Rol</h2>
-                <p class="mb-0 small" style="opacity: 0.8; margin:0;">Acción destructiva no aplicable a roles base</p>
+                <h2 class="h5 mb-1" style="color: white; margin:0;">Baja Lógica de Rol</h2>
+                <p class="mb-0 small" style="opacity: 0.8; margin:0;">El rol pasará a estado inactivo (podrá ser reactivado)</p>
             </div>
         </div>
 
@@ -34,7 +34,7 @@
             <form th:action="@{${targetAction}}" method="post">
 
                 <div class="mb-4">
-                    <label class="etiqueta-form fw-bold mb-2">Seleccione el Rol a Eliminar:</label>
+                    <label class="etiqueta-form fw-bold mb-2">Seleccione el Rol a dar de Baja Lógica:</label>
                     <select name="id" class="form-select form-select-lg fs-6" required>
                         <option value="">-- Seleccionar Rol --</option>
                         <option th:each="r : ${rolesDisponibles}"
@@ -45,15 +45,15 @@
                     </select>
                     <div class="form-text text-danger mt-2">
                         <i class="fa-solid fa-circle-exclamation me-1"></i>
-                        Los roles base (Oficial, Suboficial, Soldado) o con usuarios asociados no pueden ser eliminados.
+                        Los roles base (Oficial, Suboficial, Soldado) o con usuarios asociados no pueden ser dados de baja.
                     </div>
                 </div>
 
                 <div class="d-flex flex-column gap-2">
                     <button type="submit"
                             class="btn btn-danger py-2 fw-semibold"
-                            onclick="return confirm('¿Confirma la eliminación permanente de este rol? Los permisos asociados se revocarán.');">
-                        <i class="fa-solid fa-triangle-exclamation me-2"></i> Confirmar Eliminación
+                            onclick="return confirm('¿Confirma la baja lógica de este rol? Pasará a estado inactivo.');">
+                        <i class="fa-solid fa-power-off me-2"></i> Confirmar Baja Lógica
                     </button>
                     <a th:href="@{/api/rol/consultar}" class="btn btn-outline-secondary py-2 text-center">
                         Cancelar y Volver

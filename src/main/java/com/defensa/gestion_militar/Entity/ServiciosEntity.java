@@ -29,4 +29,20 @@ public class ServiciosEntity extends Identificable {
 
     @OneToMany(mappedBy = "servicio")
     private List<RealizaServicioEntity> historialDeUso;
+
+    public String getNombreServicio() {
+        return this.nombre_servicio;
+    }
+
+    public void setNombreServicio(String nombreServicio) {
+        this.nombre_servicio = nombreServicio;
+    }
+
+    public String getDescripcionServicio() {
+        return this.descripcion_servicio;
+    }
+
+    public void setDescripcionServicio(String descripcionServicio) {
+        this.descripcion_servicio = descripcionServicio;
+    }
 }

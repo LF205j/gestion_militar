@@ -11,9 +11,11 @@ public record UsuarioResponseDTO(
         String nombreCuartel,
         String nombreCuerpo,
         String nombreCompania,
-        List<String> nombresServicios) {
+        List<String> nombresServicios,
+        Boolean estado) {
+
 
     public UsuarioResponseDTO() {
-        this(null, null, null, null, null, null, null, null, null);
+        this(null, null, null, null, null, null, null, null, null, true);
     }
 }

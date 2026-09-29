@@ -34,14 +34,23 @@ public class RolController {
     // ==========================================
 
     @GetMapping("/consultar")
-    public String consultarRoles(Model model) {
+    public String consultarRoles(
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "estado", required = false) Boolean estado,
+            @RequestParam(value = "sortBy", defaultValue = "id") String sortBy,
+            @RequestParam(value = "sortDir", defaultValue = "asc") String sortDir,
+            Model model) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
         try {
-            List<RolResponseDTO> roles = rolService.listarTodosLosRoles(usuario.getId());
+            var roles = rolService.listarRolesPaginados(usuario.getId(), estado, page, 10, sortBy, sortDir);
             model.addAttribute("roles", roles);
         } catch (Exception e) {
             model.addAttribute("error", e.getMessage());
         }
+        model.addAttribute("estado", estado);
+        model.addAttribute("sortBy", sortBy);
+        model.addAttribute("sortDir", sortDir);
+        model.addAttribute("urlBase", "/api/rol/consultar");
         model.addAttribute("targetAction", "/api/rol/consultar");
         model.addAttribute("rolDto", new RolResponseDTO());
         return "Gestion/Consultar/consultarRol";
@@ -57,13 +66,34 @@ public class RolController {
             model.addAttribute("error", "No se encontró ningún rol con ID: " + id);
         }
         try {
-            model.addAttribute("roles", rolService.listarTodosLosRoles(usuario.getId()));
+            model.addAttribute("roles", rolService.listarRolesPaginados(usuario.getId(), null, 0, 10, "id", "asc"));
         } catch (Exception ignored) {
         }
 
+        model.addAttribute("estado", null);
+        model.addAttribute("sortBy", "id");
+        model.addAttribute("sortDir", "asc");
+        model.addAttribute("urlBase", "/api/rol/consultar");
         model.addAttribute("targetAction", "/api/rol/consultar");
-        model.addAttribute("rolDto", new RolResponseDTO(id, null, null, List.of()));
+        model.addAttribute("rolDto", new RolResponseDTO(id, null, null, List.of(), true));
         return "Gestion/Consultar/consultarRol";
+    }
+
+    @GetMapping("/reactivar/{id}")
+    public String reactivarRolPorRuta(@PathVariable("id") Long id, RedirectAttributes ra) {
+        return reactivarRol(id, ra);
+    }
+
+    @GetMapping("/reactivar")
+    public String reactivarRol(@RequestParam("id") Long id, RedirectAttributes ra) {
+        UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
+        try {
+            rolService.reactivarRol(usuario.getId(), id);
+            ra.addFlashAttribute("mensaje", "Rol con ID " + id + " reactivado con éxito (Alta lógica).");
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", "Error al reactivar rol: " + e.getMessage());
+        }
+        return "redirect:/api/rol/consultar";
     }
 
     // ==========================================
@@ -181,7 +211,7 @@ public class RolController {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
         try {
             rolService.eliminarRol(usuario.getId(), id);
-            ra.addFlashAttribute("mensaje", "Rol con ID " + id + " eliminado con éxito.");
+            ra.addFlashAttribute("mensaje", "Rol con ID " + id + " dado de baja con éxito (Baja lógica).");
         } catch (Exception e) {
             ra.addFlashAttribute("error", e.getMessage());
         }

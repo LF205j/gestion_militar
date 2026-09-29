@@ -12,6 +12,10 @@ import com.defensa.gestion_militar.Repositorios.Repo_Permisos;
 import com.defensa.gestion_militar.Repositorios.Repo_Roles;
 import com.defensa.gestion_militar.Repositorios.Repo_Usuarios;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +41,26 @@ public class RolService {
         return repoRoles.findAll().stream()
                 .map(rolMapper::toDTO)
                 .toList();
+    }
+
+    public Page<RolResponseDTO> listarRolesPaginados(Long idEjecutor, Boolean estado, int page, int size, String sortBy, String sortDir) {
+        validarPermiso(idEjecutor, Accion.CONSULTAR);
+        String campo = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
+            case "nombre" -> "nombre";
+            case "jerarquia", "niveljerarquia", "nivel_jerarquia" -> "nivelJerarquia";
+            case "estado" -> "estado";
+            default -> "id";
+        };
+        Sort sort = "desc".equalsIgnoreCase(sortDir) ? Sort.by(campo).descending() : Sort.by(campo).ascending();
+        Pageable pageable = PageRequest.of(Math.max(0, page), size > 0 ? size : 10, sort);
+
+        Page<RolEntity> pagina;
+        if (estado != null) {
+            pagina = repoRoles.findByEstado(estado, pageable);
+        } else {
+            pagina = repoRoles.findAll(pageable);
+        }
+        return pagina.map(rolMapper::toDTO);
     }
 
     public List<RolEntity> listarEntidadesRoles(Long idEjecutor) {
@@ -131,14 +155,27 @@ public class RolService {
 
         if ("ROLE_OFICIAL".equals(rol.getNombre()) || "ROLE_SUBOFICIAL".equals(rol.getNombre())
                 || "ROLE_SOLDADO".equals(rol.getNombre())) {
-            throw new RuntimeException("No se pueden eliminar los roles base del sistema (" + rol.getNombre() + ").");
+            throw new RuntimeException("No se pueden dar de baja los roles base del sistema (" + rol.getNombre() + ").");
         }
 
+        // Regla de Integridad Operativa: No dar de baja roles asignados a usuarios activos
         if (repoUsuarios.existsByRol_Id(idRol)) {
-            throw new RuntimeException("No se puede eliminar el rol porque tiene usuarios asignados. Reasigne esos usuarios antes de borrarlo.");
+            throw new RuntimeException("Acción denegada: Existen usuarios asignados a este rol. Debe reasignarlos a otro rol antes de darlo de baja.");
         }
 
-        repoRoles.delete(rol);
+        rol.setEstado(false);
+        repoRoles.save(rol);
+    }
+
+    @Transactional
+    public void reactivarRol(Long idEjecutor, Long idRol) {
+        validarPermiso(idEjecutor, Accion.MODIFICAR);
+
+        RolEntity rol = repoRoles.findById(idRol)
+                .orElseThrow(() -> new RuntimeException("El rol con ID " + idRol + " no existe."));
+
+        rol.setEstado(true);
+        repoRoles.save(rol);
     }
 
     public Map<Recurso, Map<Accion, PermisoEntity>> obtenerMatrizPermisos() {

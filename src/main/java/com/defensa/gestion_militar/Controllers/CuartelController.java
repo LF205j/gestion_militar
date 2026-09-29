@@ -26,8 +26,18 @@ public class CuartelController {
     // ==========================================
 
     @GetMapping("/consultar")
-    public String obtenerFormularioCuartelPorId(Model model) {
-        model.addAttribute("cuarteles", cuartelService.obtenerTodosLosCuarteles());
+    public String consultarCuarteles(
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "estado", required = false) Boolean estado,
+            @RequestParam(value = "sortBy", defaultValue = "id") String sortBy,
+            @RequestParam(value = "sortDir", defaultValue = "asc") String sortDir,
+            Model model) {
+        var pagina = cuartelService.listarCuartelesPaginados(estado, page, 10, sortBy, sortDir);
+        model.addAttribute("cuarteles", pagina);
+        model.addAttribute("estado", estado);
+        model.addAttribute("sortBy", sortBy);
+        model.addAttribute("sortDir", sortDir);
+        model.addAttribute("urlBase", "/api/cuartel/consultar");
         return "Gestion/Consultar/consultarCuartel";
     }
 
@@ -38,10 +48,26 @@ public class CuartelController {
             CuartelResponseDTO cuartelEncontrado = cuartelService.obtenerCuartelPorId(usuario.getId(), id);
             model.addAttribute("cuartel", cuartelEncontrado);
         } catch (Exception e) {
-            model.addAttribute("error", "No se encontró ningún cuartel con el ID: " + id);
+            model.addAttribute("error", e.getMessage());
         }
-        model.addAttribute("cuarteles", cuartelService.obtenerTodosLosCuarteles());
+        model.addAttribute("cuarteles", cuartelService.listarCuartelesPaginados(null, 0, 10, "id", "asc"));
+        model.addAttribute("estado", null);
+        model.addAttribute("sortBy", "id");
+        model.addAttribute("sortDir", "asc");
+        model.addAttribute("urlBase", "/api/cuartel/consultar");
         return "Gestion/Consultar/consultarCuartel";
+    }
+
+    @GetMapping("/reactivar")
+    public String reactivarCuartel(@RequestParam("id") Long id, RedirectAttributes ra) {
+        UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
+        try {
+            cuartelService.reactivarCuartel(usuario.getId(), id);
+            ra.addFlashAttribute("mensaje", "Cuartel con ID " + id + " reactivado con éxito (Alta lógica).");
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", "Error al reactivar cuartel: " + e.getMessage());
+        }
+        return "redirect:/api/cuartel/consultar";
     }
 
     // ==========================================
@@ -132,7 +158,7 @@ public class CuartelController {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
         try {
             cuartelService.eliminarCuartel(usuario.getId(), id);
-            ra.addFlashAttribute("mensaje", "Cuartel con ID " + id + " eliminado con éxito.");
+            ra.addFlashAttribute("mensaje", "Cuartel con ID " + id + " dado de baja con éxito (Baja lógica).");
         } catch (Exception e) {
             ra.addFlashAttribute("error", e.getMessage());
         }

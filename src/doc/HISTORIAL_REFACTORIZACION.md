@@ -341,6 +341,68 @@ Todos los servicios ahora validan con `ejecutor.tienePermiso(...)` y aplican sus
 
 ---
 
+## 🛠️ Sesión 10: Bajas Lógicas, Paginación y Filtros Dinámicos (28 de Septiembre, 2026)
+
+### 32. Atributo `estado` y Soporte de Bajas Lógicas
+* **Herencia en `Identificable.java`:** Se incorporó el atributo `Boolean estado = true` con anotación `@Column(name = "estado", nullable = false, columnDefinition = "boolean default true")` y `@PrePersist` para garantizar que toda entidad persista con estado activo.
+* **Refactorización de Servicios para Soft-Delete:** En `CuartelService`, `CompaniaService`, `CuerpoService`, `ServicioService`, `UsuariosService` y `RolService`, los métodos de eliminación fueron migrados a bajas lógicas (`setEstado(false)`), preservando la trazabilidad histórica e integridad referencial en la base de datos.
+* **Endpoints y Métodos de Reactivación:** Se implementaron flujos de reactivación (`setEstado(true)`) para dar de alta nuevamente entidades dadas de baja lógica.
+
+### 33. Paginación Server-Side y Filtros en Vistas de Consulta
+* **Paginación Dinámica (10 registros por página):** Integración con `Pageable`, `PageRequest.of(page, 10, sort)` y `Page<T>` en repositorios (`findAll(Pageable)` y `findByEstado(Boolean, Pageable)`).
+* **Filtros de Estado y Criterio de Ordenamiento:** Incorporación en los controladores de parámetros `estado` (Todos, Activo/1, Inactivo/0), `sortBy` y `sortDir` para ordenamiento dinámico por campos del recurso.
+* **Componente de Paginación en Vistas:** Se actualizaron `consultarCuartel.html`, `consultarCompania.html`, `consultarCuerpo.html`, `consultarServicio.html`, `consultarUsuario.html` y `consultarRol.html` con formularios de filtrado rápido y barra de navegación con botones Anterior, Siguiente y números de página.
+
+---
+
+## 🛠️ Sesión 11: Integridad Relacional, Jerarquía Militar y Alcance por Rango (28 de Septiembre, 2026)
+
+### 34. Restricciones de Integridad y Bloqueo de Eliminación de Recursos Ligados
+* **Validación de Dependencias Activas:** Se implementaron bloqueos en la eliminación de Cuarteles, Compañías, Cuerpos y Servicios si existen usuarios u otras dependencias operativas asociadas activas (`repoUsuarios.findBy...`), evitando dejar personal militar huérfano.
+* **Políticas de Reasignación:** Soporte para la transferencia y reasignación de personal militar a otro recurso antes de permitir la baja del recurso afectado.
+* **Bloqueo de Auto-Asignación:** Se blindó `AsignacionService` para impedir que un usuario se auto-asigne o desasigne recursos a sí mismo, garantizando la cadena de mando.
+
+### 35. Reglas de Negocio por Jerarquía Militar (Suboficial y Soldado)
+* **Alcance de Suboficiales (`ROLE_SUBOFICIAL`):**
+  * En `consultarUsuario.html`, los Suboficiales tienen su alcance acotado exclusivamente al personal de rango `SOLDADO`.
+  * Bloqueo estricto en servicios para impedir que un Suboficial intente crear, modificar, asignar recursos o dar de baja a un Oficial (`ROLE_OFICIAL` o nivel >= 3).
+* **Alcance Restringido de Soldados (`ROLE_SOLDADO`):**
+  * Los soldados únicamente visualizan en las pantallas de consulta su propio Cuartel, su Compañía, su Cuerpo y sus Servicios asignados, protegiendo información confidencial del resto de la fuerza.
+  * **Cartel de Aviso Militar:** Se diseñó el componente `.aviso-perfil-militar` en `gestion.css` con fondo degradado y tipografía cian/blanca de alto contraste para notificar de manera clara las restricciones de alcance según la normativa.
+* **Resolución de Error 500 en Perfil:** Se flexibilizó `UsuariosService.obtenerUserPorId` permitiendo que cualquier militar autenticado consulte su propio perfil (`ejecutor.getId().equals(objetivo.getId())`).
+
+---
+
+## 🛠️ Sesión 12: Limpieza de UI en Login y Aprovisionamiento Completo del Oficial (28 de Septiembre, 2026)
+
+### 36. Depuración de la Interfaz de Login (`login.html`)
+* **Remoción de Opciones Inactivas:** Se eliminó el bloque `.form-options` que contenía el checkbox *"Recordarme"* y el enlace *"¿Olvidaste tu contraseña?"*.
+* **Remoción de Registro Público:** Se eliminó el texto *"¿No tienes una cuenta? Regístrate aquí"*, garantizando que el alta de credenciales militares se realice exclusivamente por los canales jerárquicos autorizados.
+* **Normalización de Tags:** Limpieza de etiquetas `<html lang="es">` duplicadas y unificación del título de la pestaña a *"Gestión Militar - Iniciar Sesión"*.
+
+### 37. Aprovisionamiento Automático de Recursos y Permisos a Oficial (`DataInitializer.java`)
+* **24 Permisos Atómicos Sincronizados:** Sincronización asegurada de todos los 24 permisos (`Recurso` × `Accion`) sobre `ROLE_OFICIAL` con jerarquía 3 y estado activo.
+* **Aprovisionamiento Base:** Creación garantizada de Cuartel base (*"Cuartel General Libertador"*), Cuerpo base (*"Comando de Estado Mayor"*), Compañía base (*"Comando y Operaciones Estratégicas"*) y Servicios escalonados por rango (Nivel 3: *Comando y Dirección Operativa*, Nivel 2: *Supervisión y Logística*, Nivel 1: *Guardia de Prevención*).
+* **Asignación Integral al Oficial:** Al usuario `admin@defensa.gob.ar` y a todos los usuarios con rol Oficial se les asigna automáticamente Cuartel, Compañía y Cuerpo Militar (resolviendo las leyendas *"Sin asignar"* en su ficha).
+* **Asignación de Servicio de Mando:** Se registra automáticamente un servicio de jerarquía Nivel 3 en estado realizado para todo Oficial, resolviendo la notificación de *"Este usuario no tiene servicios asignados actualmente"*.
+* **Consistencia en Usuarios de Prueba:** Se actualizó la carga inicial para garantizar recursos asignados a los usuarios de prueba Suboficial (`suboficial@defensa.gob.ar`) y Soldado (`soldado@defensa.gob.ar`).
+
+---
+
+## ⚠️ Observaciones Pendientes y Deuda Técnica Detectada
+
+### 38. Deficiencia en Carteles y Feedback Visual en Asignaciones
+* **Diagnóstico:** Al realizar una asignación operativa (`/api/asignacion/asignar/*`), el usuario final no visualiza el cartel de confirmación o error en pantalla.
+* **Causa Identificada:** Discordancia entre los atributos cargados por `AsignacionController` (`mensajeExito`, `mensajeError`) y las variables evaluadas por el componente centralizado de plantillas `alertas.html` (`${mensaje}`, `${error}`).
+* **Mejora Requerida:** Estandarizar `alertas.html` para unificar soporte de variables (`${mensaje != null ? mensaje : mensajeExito}`) y asegurar que todo formulario de asignación comunique claramente el resultado exitoso o la causa exacta del rechazo.
+
+### 39. Ausencia de DTO Response en Métodos de Negocio y Controladores
+* **Diagnóstico:** Diversos métodos en la capa de servicios (notablemente `AsignacionService` con firmas `void`: `AsignarCuartel`, `AsignarCompania`, `AsignarCuerpo`, `AsignarServicio`) y operaciones de persistencia no retornan un DTO de Respuesta estructurado que refleje lo cargado/actualizado.
+* **Causa Identificada:** Falta de implementación de DTOs de salida específicos (ej: `AsignacionResponseDTO` o retorno del `UsuarioResponseDTO` actualizado) que certifiquen el nuevo estado de la entidad tras la operación.
+* **Mejora Requerida:** Refactorizar los métodos de servicio y controladores para que, en lugar de retornar `void` o tipos primitivos, devuelvan un `DTO Response` detallando los datos cargados (ID usuario, recurso asignado, nombre del recurso, fecha de operación y estado), maximizando la trazabilidad tanto en la API como en las vistas web.
+
+---
+
 ## 📌 Estado de los Próximos Pasos
 
 * [x] **Crear `DataInitializer` (Seeder):** Completado el 22/9/2026.
@@ -356,6 +418,13 @@ Todos los servicios ahora validan con `ejecutor.tienePermiso(...)` y aplican sus
 * [x] **Módulo Integral de Roles y Matriz de Permisos RBAC:** Completado el 27/9/2026.
 * [x] **Componentización con Thymeleaf Fragments y Tablas SaaS:** Completado el 27/9/2026.
 * [x] **Blindaje del Navbar, Fondo Táctico Global y Rediseño de Asignaciones:** Completado el 27/9/2026.
+* [x] **Implementación de Bajas Lógicas (Soft-Delete) con atributo `estado`:** Completado el 28/9/2026.
+* [x] **Paginación server-side (10 registros) y filtros dinámicos:** Completado el 28/9/2026.
+* [x] **Restricciones de jerarquía militar e integridad relacional:** Completado el 28/9/2026.
+* [x] **Depuración de UI en pantalla de login (`login.html`):** Completado el 28/9/2026.
+* [x] **Aprovisionamiento de recursos y permisos completos al Oficial:** Completado el 28/9/2026.
+* [ ] **Incorporación de carteles/banners de feedback en asignaciones:** Pendiente de resolver en vistas y controladores de asignación.
+* [ ] **Retorno de DTO Response en métodos de negocio:** Pendiente de refactorizar firmas de métodos en servicios para retornar lo cargado.
 * [ ] **Eliminar carpetas legacy obsoletas (`Oficial`, `Suboficial`, `Soldado`) y paquete `Capacidad`:** Pendiente tras verificación de usuario.
 
 

@@ -8,11 +8,11 @@
 
         <div class="encabezado-oscuro" style="background-color: #c0392b;">
             <div class="circulo-icono" style="background: rgba(255,255,255,0.2);">
-                <i class="fa-solid fa-trash-can"></i>
+                <i class="fa-solid fa-power-off"></i>
             </div>
             <div>
-                <h2 class="h5 mb-1 text-white" th:text="${titulo}">Baja Definitiva</h2>
-                <p class="mb-0 small text-white-50" th:text="${subtitulo}">Acción destructiva e irreversible</p>
+                <h2 class="h5 mb-1 text-white" th:text="${titulo}">Baja Lógica de Registro</h2>
+                <p class="mb-0 small text-white-50" th:text="${subtitulo}">Desactivación lógica de registro</p>
             </div>
         </div>
 
@@ -22,7 +22,7 @@
 
             <div class="alert alert-warning border-0 p-3 mb-4 rounded-3 d-flex align-items-center gap-2">
                 <i class="fa-solid fa-triangle-exclamation text-warning fs-5"></i>
-                <small class="text-dark">¿Confirma que desea eliminar este registro de la base de datos?</small>
+                <small class="text-dark">¿Confirma la baja lógica? El registro pasará a estado <strong>Inactivo (0/false)</strong>. Podrá reactivarlo en cualquier momento desde la vista de consultas.</small>
             </div>
 
             <div th:if="${detalleElemento != null}" class="p-3 bg-light border rounded mb-4">
@@ -43,7 +43,7 @@
                 <div class="d-flex flex-column gap-2 mt-4">
                     <button type="submit"
                         class="btn btn-danger py-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2">
-                        <i class="fa-solid fa-trash-can"></i> Confirmar Eliminación
+                        <i class="fa-solid fa-power-off"></i> Confirmar Baja Lógica
                     </button>
                     <a th:href="@{${urlVolver}}" class="btn btn-outline-secondary py-2 text-center">
                         Cancelar y Volver

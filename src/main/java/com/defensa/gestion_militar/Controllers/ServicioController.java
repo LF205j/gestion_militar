@@ -26,8 +26,18 @@ public class ServicioController {
     // ==========================================
 
     @GetMapping("/consultar")
-    public String obtenerFormularioServicioPorId(Model model) {
-        model.addAttribute("servicios", servicioService.obtenerTodosLosServicios());
+    public String consultarServicios(
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "estado", required = false) Boolean estado,
+            @RequestParam(value = "sortBy", defaultValue = "id") String sortBy,
+            @RequestParam(value = "sortDir", defaultValue = "asc") String sortDir,
+            Model model) {
+        var pagina = servicioService.listarServiciosPaginados(estado, page, 10, sortBy, sortDir);
+        model.addAttribute("servicios", pagina);
+        model.addAttribute("estado", estado);
+        model.addAttribute("sortBy", sortBy);
+        model.addAttribute("sortDir", sortDir);
+        model.addAttribute("urlBase", "/api/servicio/consultar");
         return "Gestion/Consultar/consultarServicio";
     }
 
@@ -38,10 +48,26 @@ public class ServicioController {
             ServiciosResponseDTO servicioEncontrado = servicioService.obtenerServicioPorId(usuario.getId(), id);
             model.addAttribute("servicio", servicioEncontrado);
         } catch (Exception e) {
-            model.addAttribute("error", "No se encontró ningún servicio con el ID: " + id);
+            model.addAttribute("error", e.getMessage());
         }
-        model.addAttribute("servicios", servicioService.obtenerTodosLosServicios());
+        model.addAttribute("servicios", servicioService.listarServiciosPaginados(null, 0, 10, "id", "asc"));
+        model.addAttribute("estado", null);
+        model.addAttribute("sortBy", "id");
+        model.addAttribute("sortDir", "asc");
+        model.addAttribute("urlBase", "/api/servicio/consultar");
         return "Gestion/Consultar/consultarServicio";
+    }
+
+    @GetMapping("/reactivar")
+    public String reactivarServicio(@RequestParam("id") Long id, RedirectAttributes ra) {
+        UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
+        try {
+            servicioService.reactivarServicio(usuario.getId(), id);
+            ra.addFlashAttribute("mensaje", "Servicio con ID " + id + " reactivado con éxito (Alta lógica).");
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", "Error al reactivar servicio: " + e.getMessage());
+        }
+        return "redirect:/api/servicio/consultar";
     }
 
     // ==========================================
@@ -137,7 +163,7 @@ public class ServicioController {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
         try {
             servicioService.eliminarServicio(usuario.getId(), id);
-            ra.addFlashAttribute("mensaje", "Servicio con ID " + id + " eliminado con éxito.");
+            ra.addFlashAttribute("mensaje", "Servicio con ID " + id + " dado de baja con éxito (Baja lógica).");
         } catch (Exception e) {
             ra.addFlashAttribute("error", e.getMessage());
         }

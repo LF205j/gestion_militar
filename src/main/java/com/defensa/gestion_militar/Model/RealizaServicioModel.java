@@ -18,6 +18,4 @@ public class RealizaServicioModel extends IdentificableModel {
     private String turno;
     private Integer rango;
     private Integer nroLista;
-    private String estado;
-
 }
