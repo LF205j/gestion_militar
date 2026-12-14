@@ -1,125 +1,82 @@
 package com.defensa.gestion_militar.Security;
 
-import com.defensa.gestion_militar.Services.UsuariosService;
+import com.defensa.gestion_militar.DTOs.Response.ErrorResponseDTO;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-//    @Autowired
-//    private final UsuariosService usuarioService;
-//
-//    public SecurityConfig(UsuariosService usuarioService) {
-//        this.usuarioService = usuarioService;
-//    }
+    @Autowired
+    private JwtAuthenticationFilter jwtAuthFilter;
 
-//    @Bean
-//    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-//        http
-//                .csrf(csrf -> csrf.disable())
-//                .authorizeHttpRequests(auth -> auth
-//                        // 1. CAMBIO CLAVE: Permitir todo temporalmente para que el Main y los Controllers funcionen
-//                        .anyRequest().permitAll()
-//                )
-//                // 2. COMENTAMOS EL LOGIN: Si no tenés el controlador de /login, esto causa bucles
-//                 .formLogin(form -> form
-//                        .loginPage("/login")
-//                        .defaultSuccessUrl("/api/home", true)
-//                        .permitAll()
-//                )
-//
-//                .logout(logout -> logout.permitAll());
-//
-//        return http.build();
-//    }
-@Bean
-public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-    http
-            .csrf(csrf -> csrf.disable())
-            .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/login", "/logout", "/css/**", "/js/**", "/img/**").permitAll()
-                    .requestMatchers("/api/home/**").authenticated() // Protege el home
-                    .anyRequest().authenticated()
-            )
-            // Deshabilitar caché para que al dar "atrás" no se vea la página anterior
-            .headers(headers -> headers
-                    .cacheControl(cache -> cache.disable())
-            )
-            .logout(logout -> logout
-                    .logoutUrl("/logout")
-                    .logoutSuccessUrl("/login?logout")
-                    .invalidateHttpSession(true)
-                    .clearAuthentication(true)
-                    .deleteCookies("JSESSIONID")
-                    .permitAll()
-            );
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+                .csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/auth/**", "/login", "/logout", "/error", "/css/**", "/js/**",
+                                "/img/**", "/favicon.ico")
+                        .permitAll()
 
-    return http.build();
-}
-//ESTE ES EL QUE ESTA BIEN
+                        // Cualquier ruta de la API / Web requiere estar autenticado con Token/Sesión:
+                        .requestMatchers("/api/**").authenticated()
+                        .anyRequest().authenticated())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            String accept = request.getHeader("Accept");
+                            if (accept != null && accept.contains("text/html")) {
+                                response.sendRedirect("/login");
+                            } else {
+                                escribirErrorJson(response, HttpStatus.UNAUTHORIZED,
+                                        "No autorizado: se requiere un token JWT válido.",
+                                        request.getRequestURI());
+                            }
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            String accept = request.getHeader("Accept");
+                            if (accept != null && accept.contains("text/html")) {
+                                response.sendError(HttpServletResponse.SC_FORBIDDEN,
+                                        "No tiene permisos para acceder a este recurso.");
+                            } else {
+                                escribirErrorJson(response, HttpStatus.FORBIDDEN,
+                                        "Acceso denegado: no posee los permisos necesarios.",
+                                        request.getRequestURI());
+                            }
+                        }))
+                // Intercepta las peticiones y valida el Token JWT
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
-//public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-//    http
-//            .csrf(csrf -> csrf.disable()) // Mantener deshabilitado para tu lógica manual
-//            .authorizeHttpRequests(auth -> auth
-//                    // Permitimos acceso a login, logout y recursos estáticos
-//                    .requestMatchers("/login", "/logout", "/css/**", "/js/**", "/img/**").permitAll()
-//                    .anyRequest().permitAll() // Cambiar a .authenticated() cuando quieras activar seguridad total
-//            )
-//            // CONFIGURACIÓN DEL LOGOUT
-//            .logout(logout -> logout
-//                    .logoutUrl("/logout")               // La URL que activará el cierre de sesión
-//                    .logoutSuccessUrl("/login?logout")  // A dónde redirige tras salir
-//                    .invalidateHttpSession(true)        // Borra la sesión del servidor
-//                    .clearAuthentication(true)          // Limpia los datos de autenticación
-//                    .deleteCookies("JSESSIONID")        // Borra la cookie del navegador
-//                    .permitAll()
-//            );
-//
-//    return http.build();
-//}
-//    @Bean
-//    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-//        http
-//                .csrf(csrf -> csrf.disable()) // Deshabilitar para facilitar pruebas iniciales
-//                .authorizeHttpRequests(auth -> auth
-//                        // Permitimos el acceso a la vista de consulta de películas
-//                        .requestMatchers("/api/consultar/peliculas").permitAll()
-//                        // Permitimos recursos estáticos (CSS, Imágenes)
-//                        .requestMatchers("/css/**", "/js/**", "/img/**").permitAll()
-//                        // El resto de rutas (como /admin/**) requieren autenticación
-//                        .anyRequest().authenticated()
-//                )
-//                .formLogin(form -> form
-//                        .loginPage("/login") // Si tienes un HTML propio de login -borrar despues
-//                        .defaultSuccessUrl("/api/home", true)
-//                        .permitAll()
-//                )
-//                .logout(logout -> logout
-//                        .logoutUrl("/logout") // La URL que pusiste en el th:href
-//                        .logoutSuccessUrl("/login?logout") // Redirigir al login con un mensaje
-//                        .invalidateHttpSession(true)
-//                        .clearAuthentication(true)
-//                        .deleteCookies("JSESSIONID")
-//                        .permitAll()
-//                );
-//
-//        return http.build();
-//    }
+        return http.build();
+    }
+
+    private void escribirErrorJson(HttpServletResponse response, HttpStatus status, String mensaje, String path)
+            throws java.io.IOException {
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding("UTF-8");
+        ErrorResponseDTO errorDto = ErrorResponseDTO.of(
+                status.value(), status.getReasonPhrase(), mensaje, path);
+        response.getWriter().write(errorDto.toJson());
+    }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        // Usamos BCrypt como ya lo haces en tu clase PelimarketApiApplication
         return new BCryptPasswordEncoder();
     }
 

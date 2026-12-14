@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<body>
+
+
+    <div th:fragment="header_formulario(titulo, subtitulo, icono)" class="encabezado-oscuro">
+        <div class="circulo-icono">
+            <i th:class="${icono != null ? icono : 'fa-solid fa-file-pen'}"></i>
+        </div>
+        <div>
+            <h2 class="h5 mb-1 text-white" th:text="${titulo}">Formulario de Gestión</h2>
+            <p class="mb-0 small text-white-50" th:text="${subtitulo}">Complete los campos requeridos</p>
+        </div>
+    </div>
+
+    <div th:fragment="botones_formulario(textoGuardar, urlVolver)" class="grupo-botones d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold d-inline-flex align-items-center gap-2">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span th:text="${textoGuardar != null ? textoGuardar : 'Guardar Registro'}"></span>
+        </button>
+        <a th:href="@{${urlVolver}}" class="btn btn-outline-secondary px-4 py-2">
+            Cancelar y Volver
+        </a>
+    </div>
+
+</body>
+
+</html>

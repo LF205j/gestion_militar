@@ -1,8 +1,8 @@
 package com.defensa.gestion_militar;
 
-import com.defensa.gestion_militar.Entity.Cuartel;
-import com.defensa.gestion_militar.Entity.Cuerpo;
-import com.defensa.gestion_militar.Entity.Usuario;
+import com.defensa.gestion_militar.Entity.CuartelEntity;
+import com.defensa.gestion_militar.Entity.CuerpoEntity;
+import com.defensa.gestion_militar.Entity.UsuarioEntity;
 import com.defensa.gestion_militar.Repositorios.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
@@ -41,20 +41,16 @@ public class GestionMilitarApplication implements CommandLineRunner {
 		System.out.println("Aplicacion iniciada correctamente");
 
 		// 3. Usamos repo_users (que es el que maneja la entidad Usuarios)
-		List<Usuario> listaUsuarios = repoUsuarios.findAll();
+		List<UsuarioEntity> listaUsuarios = repoUsuarios.findAll();
 
 		// 4. Imprimimos cada usuario individualmente
 		listaUsuarios.forEach(u -> System.out.println(u.toString()));
 
-		List<Cuartel> cuarteles=repoCuarteles.findAll();
+		List<CuartelEntity> cuarteles = repoCuarteles.findAll();
 		cuarteles.stream().forEach(cuarteles1 -> System.out.println(cuarteles1.toString()));
 		System.out.println("\n");
 
-		List<Cuerpo>cuerpos=repoCuerpos.findAll();
+		List<CuerpoEntity> cuerpos = repoCuerpos.findAll();
 		cuerpos.stream().forEach(cuerpos1 -> System.out.println(cuerpos1.toString()));
-
-		for (Usuario user: listaUsuarios){
-			user.toString();
-		}
 	}
 }

@@ -1,0 +1,766 @@
+/* ==========================================================================
+   GESTIÓN MILITAR - HOJA DE ESTILOS UNIFICADA (gestion.css)
+   ========================================================================== */
+
+/* Fondo oscuro táctico unificado para toda la aplicación */
+body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at center, rgba(44, 62, 80, 0.85) 0%, rgba(26, 26, 26, 1) 100%),
+        url('https://www.transparenttextures.com/patterns/carbon-fibre.png') !important;
+    background-attachment: fixed !important;
+    color: #ecf0f1;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+   1. TARJETAS Y CONTENEDORES PRINCIPALES
+   -------------------------------------------------------------------------- */
+.militar-card {
+    max-width: 600px;
+    width: 100%;
+    background: #ffffff;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.area-gestion-militar {
+    min-height: 88vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 1rem;
+    background: transparent !important; /* Muestra el fondo oscuro táctico */
+}
+
+.tarjeta-principal {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    width: 100%;
+    max-width: 650px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* --------------------------------------------------------------------------
+   2. ENCABEZADOS Y CABECERAS
+   -------------------------------------------------------------------------- */
+.militar-card-header,
+.profile-header,
+.encabezado-oscuro {
+    background-color: #2c3e50;
+    color: #ffffff;
+    padding: 20px 30px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.militar-card-header.danger,
+.profile-header.danger {
+    background-color: #c0392b !important;
+}
+
+.militar-card-header.warning,
+.profile-header.warning {
+    background-color: #e67e22 !important;
+}
+
+.circulo-icono,
+.profile-avatar {
+    width: 50px;
+    height: 50px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+}
+
+.profile-avatar.circle,
+.circulo-icono.circle {
+    border-radius: 50%;
+}
+
+/* --------------------------------------------------------------------------
+   3. CUERPO Y FORMULARIOS
+   -------------------------------------------------------------------------- */
+.militar-card-body,
+.profile-body,
+.cuerpo-formulario {
+    background: #ffffff;
+    padding: 30px;
+    border-radius: 0 0 8px 8px;
+}
+
+.militar-input-group,
+.seccion-input,
+.info-box {
+    margin-bottom: 22px;
+    border-left: 4px solid #3498db;
+    padding-left: 15px;
+    background-color: #f8fbff;
+    padding: 14px;
+    border-radius: 4px;
+}
+
+.info-box.danger {
+    border-left-color: #c0392b !important;
+    background-color: #fff8f8;
+}
+
+.info-box.warning,
+.seccion-id-ingreso {
+    border-left-color: #f39c12 !important;
+    background-color: #fffaf0;
+    padding: 14px;
+    margin-bottom: 22px;
+    border-radius: 4px;
+}
+
+.etiqueta-form,
+.info-box label,
+.seccion-input label {
+    display: block;
+    font-weight: 700;
+    color: #2c3e50;
+    font-size: 0.85rem;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.militar-input,
+.input-estilizado,
+.info-box input,
+.info-box select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    outline: none;
+    box-sizing: border-box;
+    transition: all 0.2s;
+    background-color: #ffffff;
+}
+
+.militar-input:focus,
+.input-estilizado:focus,
+.info-box input:focus,
+.info-box select:focus {
+    border-color: #3498db;
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+}
+
+.divider-form {
+    border-top: 1px solid #edf2f7;
+    margin: 20px 0;
+}
+
+/* --------------------------------------------------------------------------
+   4. BOTONES
+   -------------------------------------------------------------------------- */
+.btn-militar-primary,
+.btn-principal,
+.btn-action-primary {
+    background-color: #2c3e50;
+    color: white;
+    padding: 12px 22px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background-color 0.2s;
+    text-decoration: none;
+}
+
+.btn-militar-primary:hover,
+.btn-principal:hover,
+.btn-action-primary:hover {
+    background-color: #1a252f;
+    color: white;
+}
+
+.btn-action-danger {
+    background-color: #c0392b;
+    color: white;
+    padding: 12px 22px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background-color 0.2s;
+}
+
+.btn-action-danger:hover {
+    background-color: #a93226;
+}
+
+.btn-action-warning {
+    background-color: #e67e22;
+    color: white;
+    padding: 12px 22px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background-color 0.2s;
+}
+
+.btn-action-warning:hover {
+    background-color: #d35400;
+}
+
+.btn-militar-secondary,
+.btn-secundario {
+    background-color: #ecf0f1;
+    color: #64748b;
+    padding: 12px 22px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e0;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    transition: background-color 0.2s;
+}
+
+.btn-militar-secondary:hover,
+.btn-secundario:hover {
+    background-color: #e2e8f0;
+    color: #334155;
+}
+
+/* --------------------------------------------------------------------------
+   5. ALERTAS Y MENSAJES
+   -------------------------------------------------------------------------- */
+.alert-exito,
+.alert-militar-success {
+    background-color: #d4edda;
+    color: #155724;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #c3e6cb;
+    font-size: 0.95rem;
+}
+
+.alert-error,
+.alert-militar-danger {
+    background-color: #f8d7da;
+    color: #721c24;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #f5c6cb;
+    font-size: 0.95rem;
+}
+
+/* --------------------------------------------------------------------------
+   6. CONSULTAS Y TABLAS DE ASIGNACIÓN
+   -------------------------------------------------------------------------- */
+.tarjeta-filtro-asignacion {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    padding: 28px 32px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    width: 100%;
+    margin-bottom: 24px;
+}
+
+.filter-grid-asignacion {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    width: 100%;
+}
+
+@media (max-width: 992px) {
+    .filter-grid-asignacion {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 576px) {
+    .filter-grid-asignacion {
+        grid-template-columns: 1fr;
+    }
+}
+
+.filter-item-asignacion {
+    background: #f8fafc;
+    padding: 14px 16px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    transition: all 0.2s ease;
+}
+
+.filter-item-asignacion:focus-within {
+    border-color: #3b82f6;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+.filter-item-asignacion label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: #1e293b;
+    margin-bottom: 8px;
+    font-size: 0.88rem;
+}
+
+.filter-item-asignacion label i,
+.filter-item-asignacion label svg {
+    width: 15px;
+    height: 15px;
+    color: #64748b;
+}
+
+.filter-item-asignacion input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    outline: none;
+    box-sizing: border-box;
+    transition: all 0.2s;
+}
+
+.filter-item-asignacion input:focus {
+    border-color: #2563eb;
+}
+
+.btn-consultar-asignacion {
+    background-color: #1e293b;
+    color: #ffffff;
+    border: none;
+    padding: 12px 26px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+
+.btn-consultar-asignacion:hover {
+    background-color: #0f172a;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.filter-item {
+    background: #f8fafc;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.filter-item label {
+    display: block;
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+}
+
+.filter-item input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.results-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.results-table th {
+    background: #2c3e50;
+    color: white;
+    padding: 12px 15px;
+    text-align: left;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.results-table td {
+    padding: 12px 15px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #334155;
+    font-size: 0.9rem;
+}
+
+.results-table tr:hover {
+    background: #f1f5f9;
+}
+
+.badge-rol {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: #ebf8ff;
+    color: #2b6cb0;
+}
+
+/* --------------------------------------------------------------------------
+   7. REASIGNACIÓN MASIVA (BOTONES DE TIPO)
+   -------------------------------------------------------------------------- */
+.tipo-btn {
+    padding: 10px 18px;
+    border: 2px solid #cbd5e0;
+    background: #f8fafc;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    color: #475569;
+    transition: all 0.2s;
+}
+
+.tipo-btn.active {
+    border-color: #2c3e50;
+    background: #2c3e50;
+    color: white;
+}
+
+/* --------------------------------------------------------------------------
+   8. TABLAS MODERNAS SAAS Y COMPONENTES REUTILIZABLES (table.html)
+   -------------------------------------------------------------------------- */
+.tarjeta-tabla-saas {
+    background: #ffffff;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    overflow: hidden;
+    margin-bottom: 2rem;
+}
+
+.tabla-moderna {
+    width: 100%;
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.tabla-moderna th {
+    background-color: #f8fafc;
+    color: #64748b;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: capitalize;
+    letter-spacing: 0.3px;
+    padding: 14px 20px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.tabla-moderna td {
+    padding: 16px 20px;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+    font-size: 0.95rem;
+}
+
+.tabla-moderna tr:last-child td {
+    border-bottom: none;
+}
+
+.tabla-moderna tr:hover td {
+    background-color: #f8fafc;
+}
+
+/* Badges suaves estilo píldora (como en la foto de referencia) */
+.badge-pildora {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 50px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    background-color: #e0f2fe;
+    color: #0369a1;
+}
+
+.badge-pildora-gray {
+    background-color: #f1f5f9;
+    color: #475569;
+}
+
+/* Botones de acción en tabla (Lápiz y Tacho) */
+.btn-accion-tabla {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    color: #94a3b8;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.btn-accion-tabla:hover {
+    background-color: #f1f5f9;
+    color: #0284c7;
+}
+
+.btn-accion-tabla.delete:hover {
+    background-color: #fee2e2;
+    color: #ef4444;
+}
+
+.btn-accion-tabla.restore:hover {
+    background-color: #dcfce7;
+    color: #16a34a;
+}
+
+/* --------------------------------------------------------------------------
+   8. BADGES DE ESTADO (ACTIVO 1 / INACTIVO 0)
+   -------------------------------------------------------------------------- */
+.badge-estado-activo {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 50px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background-color: #dcfce7;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+}
+
+.badge-estado-inactivo {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 50px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background-color: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+/* --------------------------------------------------------------------------
+   9. TARJETA Y CONTROLES DE FILTROS DE CONSULTA
+   -------------------------------------------------------------------------- */
+.tarjeta-filtros-consulta {
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+    padding: 1.1rem 1.4rem;
+    margin-bottom: 1.25rem;
+}
+
+.filtro-control-grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.filtro-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.filtro-select {
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background-color: #f8fafc;
+    color: #1e293b;
+    font-size: 0.88rem;
+    padding: 0 0.75rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.filtro-select:focus {
+    outline: none;
+    border-color: #3b82f6;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.btn-filtro-aplicar {
+    height: 38px;
+    background: #1e293b;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 0 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: background 0.2s ease, transform 0.1s ease;
+    cursor: pointer;
+}
+
+.btn-filtro-aplicar:hover {
+    background: #0f172a;
+    color: #ffffff;
+}
+
+.btn-filtro-limpiar {
+    height: 38px;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    padding: 0 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.btn-filtro-limpiar:hover {
+    background: #e2e8f0;
+    color: #1e293b;
+}
+
+/* --------------------------------------------------------------------------
+   10. CONTENEDOR DE PAGINACIÓN SAAS
+   -------------------------------------------------------------------------- */
+.paginacion-saas-container {
+    padding: 1rem 1.4rem;
+    background: #ffffff;
+    border-top: 1px solid #f1f5f9;
+    border-radius: 0 0 12px 12px;
+}
+
+.paginacion-saas-container .pagination .page-item .page-link {
+    color: #475569;
+    border-color: #e2e8f0;
+    font-weight: 500;
+    font-size: 0.85rem;
+    transition: all 0.15s ease;
+}
+
+.paginacion-saas-container .pagination .page-item.active .page-link {
+    background-color: #1e293b;
+    border-color: #1e293b;
+    color: #ffffff;
+}
+
+.paginacion-saas-container .pagination .page-item .page-link:hover:not(.disabled) {
+    background-color: #f1f5f9;
+    color: #0f172a;
+}
+
+/* --------------------------------------------------------------------------
+   11. AVISO TÁCTICO DE PERFIL Y ALCANCE (SOLDADO / SUBOFICIAL)
+   -------------------------------------------------------------------------- */
+.aviso-perfil-militar {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(15, 23, 42, 0.92) 100%) !important;
+    border: 1px solid #38bdf8 !important;
+    border-left: 5px solid #38bdf8 !important;
+    border-radius: 10px !important;
+    padding: 14px 20px !important;
+    color: #f8fafc !important;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4), 0 0 15px rgba(56, 189, 248, 0.2) !important;
+    display: flex !important;
+    align-items: center !important;
+    margin-bottom: 1.25rem !important;
+    font-size: 0.95rem !important;
+}
+
+.aviso-perfil-militar i {
+    color: #38bdf8 !important;
+    font-size: 1.4rem !important;
+    margin-right: 14px !important;
+    flex-shrink: 0 !important;
+    filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.6));
+}
+
+.aviso-perfil-militar strong {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.2px;
+}
+
+.aviso-perfil-militar span {
+    color: #f1f5f9 !important;
+}
+
+.aviso-perfil-militar .badge-tag-alcance {
+    background: rgba(56, 189, 248, 0.25) !important;
+    color: #bae6fd !important;
+    border: 1px solid rgba(56, 189, 248, 0.5) !important;
+    padding: 3px 9px !important;
+    border-radius: 6px !important;
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+    margin-left: 8px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.6px !important;
+}

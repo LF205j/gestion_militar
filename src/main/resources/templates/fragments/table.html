@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+    <!-- ============================================================== -->
+    <!-- FRAGMENTO: Columna de Acciones (Editar y Eliminar)             -->
+    <!-- Parámetros: urlEditar, urlEliminar                             -->
+    <!-- Uso: <td th:replace="~{fragments/table :: columna_acciones('/api/cuartel/editar?id=' + ${c.id}, '/api/cuartel/eliminar?id=' + ${c.id})}"></td> -->
+    <!-- ============================================================== -->
+    <td th:fragment="columna_acciones(urlEditar, urlEliminar)" class="text-end text-nowrap" style="width: 100px;">
+        <th:block sec:authorize="hasRole('SOLDADO')">
+            <span class="badge" style="background: rgba(100, 116, 139, 0.12); color: #475569; border: 1px solid rgba(100, 116, 139, 0.25); font-weight: 600; font-size: 0.8rem; padding: 5px 8px;">
+                <i class="fa-solid fa-lock me-1"></i>Solo lectura
+            </span>
+        </th:block>
+        <th:block sec:authorize="!hasRole('SOLDADO')">
+            <!-- Botón Editar (Lápiz) -->
+            <a th:if="${urlEditar != null}" 
+               th:href="@{${urlEditar}}" 
+               class="btn-accion-tabla me-1" 
+               title="Editar registro">
+                <i class="fa-solid fa-pen" style="font-size: 0.9rem;"></i>
+            </a>
+            <!-- Botón Eliminar (Tacho) -->
+            <a th:if="${urlEliminar != null}" 
+               th:href="@{${urlEliminar}}" 
+               class="btn-accion-tabla delete" 
+               title="Eliminar registro">
+                <i class="fa-solid fa-trash" style="font-size: 0.9rem;"></i>
+            </a>
+        </th:block>
+    </td>
+
+    <!-- ============================================================== -->
+    <!-- FRAGMENTO: Columna de Acciones con Baja Lógica y Reactivación -->
+    <!-- Parámetros: urlEditar, urlEliminar, urlReactivar, estado       -->
+    <!-- ============================================================== -->
+    <td th:fragment="columna_acciones_estado(urlEditar, urlEliminar, urlReactivar, estado)" class="text-end text-nowrap" style="width: 110px;">
+        <th:block sec:authorize="hasRole('SOLDADO')">
+            <span class="badge" style="background: rgba(100, 116, 139, 0.12); color: #475569; border: 1px solid rgba(100, 116, 139, 0.25); font-weight: 600; font-size: 0.8rem; padding: 5px 8px;">
+                <i class="fa-solid fa-lock me-1"></i>Solo lectura
+            </span>
+        </th:block>
+        <th:block sec:authorize="!hasRole('SOLDADO')">
+            <!-- Botón Editar (Lápiz) -->
+            <a th:if="${urlEditar != null}" 
+               th:href="@{${urlEditar}}" 
+               class="btn-accion-tabla me-1" 
+               title="Editar registro">
+                <i class="fa-solid fa-pen" style="font-size: 0.9rem;"></i>
+            </a>
+            <!-- Si está ACTIVO: Botón Baja Lógica (Tacho) -->
+            <a th:if="${urlEliminar != null and (estado == null or estado == true)}" 
+               th:href="@{${urlEliminar}}" 
+               class="btn-accion-tabla delete" 
+               title="Dar de baja lógica">
+                <i class="fa-solid fa-trash" style="font-size: 0.9rem;"></i>
+            </a>
+            <!-- Si está INACTIVO: Botón Reactivar (Alta Lógica) -->
+            <a th:if="${urlReactivar != null and estado == false}" 
+               th:href="@{${urlReactivar}}" 
+               class="btn-accion-tabla restore" 
+               title="Reactivar registro (Alta lógica)">
+                <i class="fa-solid fa-rotate-left" style="font-size: 0.95rem;"></i>
+            </a>
+        </th:block>
+    </td>
+
+    <!-- ============================================================== -->
+    <!-- FRAGMENTO: Badge de Estado Activo (1/true) / Inactivo (0/false)-->
+    <!-- Parámetro: estado                                              -->
+    <!-- ============================================================== -->
+    <td th:fragment="badge_estado(estado)">
+        <span th:if="${estado == true or estado == null}" class="badge-estado-activo">
+            <i class="fa-solid fa-circle-check"></i> Activo (1)
+        </span>
+        <span th:if="${estado == false}" class="badge-estado-inactivo">
+            <i class="fa-solid fa-circle-xmark"></i> Inactivo (0)
+        </span>
+    </td>
+
+    <!-- ============================================================== -->
+    <!-- FRAGMENTO: Fila de Estado Vacío (Sin Registros)                -->
+    <!-- Parámetros: colspan, mensaje                                   -->
+    <!-- Uso: <tr th:replace="~{fragments/table :: fila_vacia(5, 'No se encontraron cuarteles registrados.')}"></tr> -->
+    <!-- ============================================================== -->
+    <tr th:fragment="fila_vacia(colspan, mensaje)">
+        <td th:colspan="${colspan}" class="text-center py-5 text-muted">
+            <i class="fa-solid fa-inbox fa-2x mb-2 text-secondary d-block" style="opacity: 0.5;"></i>
+            <span th:text="${mensaje != null ? mensaje : 'No se encontraron registros disponibles.'}"></span>
+        </td>
+    </tr>
+
+</body>
+</html>

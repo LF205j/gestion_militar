@@ -84,7 +84,7 @@
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title>Consulta de Servicios - Gestión Militar</title>
+    <title>Consulta de Cuerpos - Gestión Militar</title>
     <link rel="stylesheet" th:href="@{/css/navbar.css}">
     <link rel="stylesheet" th:href="@{/css/Home.css}">
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -95,7 +95,7 @@
 <div class="search-container">
     <h2 class="search-title">Búsqueda por Identificador</h2>
 
-    <form th:action="@{/api/oficial/consultar/servicio}" th:object="${servicioDto}" method="post">
+    <form th:action="@{${targetAction}}" th:object="${servicioDto}" method="post">
         <div class="form-group-custom">
             <label>Código ID del Servicio:</label>
             <input type="number" th:field="*{id}" class="input-militar" placeholder="Ej: 101" required>

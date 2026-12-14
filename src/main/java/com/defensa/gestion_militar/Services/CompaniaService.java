@@ -1,21 +1,25 @@
 package com.defensa.gestion_militar.Services;
 
-import com.defensa.gestion_militar.Capacidad.CapacidadGestionCompania;
-import com.defensa.gestion_militar.Capacidad.CapacidadGestionCuartel;
-import com.defensa.gestion_militar.Capacidad.CapacidadGestionCuerpo;
-import com.defensa.gestion_militar.DTOs.CompaniaDTO;
-import com.defensa.gestion_militar.DTOs.CuartelDTO;
-import com.defensa.gestion_militar.DTOs.CuerpoDTO;
-import com.defensa.gestion_militar.DTOs.UsuarioDTO;
-import com.defensa.gestion_militar.Entity.Compania;
-import com.defensa.gestion_militar.Entity.Cuartel;
-import com.defensa.gestion_militar.Entity.Cuerpo;
-import com.defensa.gestion_militar.Entity.Usuario;
+import com.defensa.gestion_militar.DTOs.Request.CompaniaRequestDTO;
+import com.defensa.gestion_militar.DTOs.Response.CompaniaResponseDTO;
+import com.defensa.gestion_militar.Entity.CompaniaEntity;
+import com.defensa.gestion_militar.Entity.UsuarioEntity;
+import com.defensa.gestion_militar.Enum.Accion;
+import com.defensa.gestion_militar.Enum.Recurso;
+import com.defensa.gestion_militar.Exceptions.AccesoDenegadoException;
+import com.defensa.gestion_militar.Exceptions.RecursosNoEncontradoException;
+import com.defensa.gestion_militar.Exceptions.ReglaNegocioException;
 import com.defensa.gestion_militar.Mappers.CompaniaMapper;
-import com.defensa.gestion_militar.Mappers.CuerpoMapper;
 import com.defensa.gestion_militar.Repositorios.Repo_Companias;
 import com.defensa.gestion_militar.Repositorios.Repo_Usuarios;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,6 +27,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class CompaniaService {
+
     @Autowired
     private Repo_Companias repoCompanias;
 
@@ -32,60 +37,153 @@ public class CompaniaService {
     @Autowired
     private CompaniaMapper companiaMapper;
 
-    public List<CompaniaDTO> obtenerTodasLasCompanias() {
-        // Trae de la tabla 'usuarios' sin importar si son Soldados u Oficiales
+    private UsuarioEntity obtenerUsuarioLogueado() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getName())) {
+            return null;
+        }
+        Object principal = authentication.getPrincipal();
+        String email = (principal instanceof UserDetails)
+                ? ((UserDetails) principal).getUsername()
+                : principal.toString();
+        return repoUsuarios.findByEmail(email).orElse(null);
+    }
+
+    public List<CompaniaResponseDTO> obtenerTodasLasCompanias() {
         return repoCompanias.findAll().stream()
                 .map(companiaMapper::toDTO)
                 .collect(Collectors.toList());
     }
-    public CompaniaDTO obtenerCompaniaPorId(Long idCompania){
+
+    public Page<CompaniaResponseDTO> listarCompaniasPaginadas(Boolean estado, int page, int size, String sortBy, String sortDir) {
+        String campo = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
+            case "actividad", "actividad_principal", "actividadprincipal" -> "actividad_principal";
+            case "estado" -> "estado";
+            default -> "id";
+        };
+        Sort sort = "desc".equalsIgnoreCase(sortDir) ? Sort.by(campo).descending() : Sort.by(campo).ascending();
+        Pageable pageable = PageRequest.of(Math.max(0, page), size > 0 ? size : 10, sort);
+
+        // Regla de Negocio: Los soldados solo pueden ver SU Compañía asignada
+        UsuarioEntity ejecutor = obtenerUsuarioLogueado();
+        if (ejecutor != null && ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+            CompaniaEntity compania = ejecutor.getCompania();
+            if (compania == null) {
+                return Page.empty(pageable);
+            }
+            if (estado != null && !compania.getEstado().equals(estado)) {
+                return Page.empty(pageable);
+            }
+            return new PageImpl<>(List.of(companiaMapper.toDTO(compania)), pageable, 1);
+        }
+
+        Page<CompaniaEntity> pagina;
+        if (estado != null) {
+            pagina = repoCompanias.findByEstado(estado, pageable);
+        } else {
+            pagina = repoCompanias.findAll(pageable);
+        }
+        return pagina.map(companiaMapper::toDTO);
+    }
+
+    public CompaniaResponseDTO obtenerCompaniaPorId(Long idAdmin, Long idCompania) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
+
+        if (!ejecutor.tienePermiso(Recurso.COMPANIA, Accion.CONSULTAR)) {
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para consultar compañías militares.");
+        }
+
+        if (ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+            if (ejecutor.getCompania() == null || !ejecutor.getCompania().getId().equals(idCompania)) {
+                throw new AccesoDenegadoException("Acceso restringido: Como soldado solo puedes consultar tu propia compañía asignada.");
+            }
+        }
+
         return repoCompanias.findById(idCompania)
                 .map(companiaMapper::toDTO)
-                .orElse(null);
-
+                .orElseThrow(() -> new RecursosNoEncontradoException("Compañía no encontrada con ID: " + idCompania));
     }
-    public void eliminarCompania(Long idAdmin,Long id){
-//        if (!repoCompanias.existsById(id)){
-//            throw new RuntimeException("El compania con ID " + id + " no existe.");
-//        }
-//        repoCompanias.deleteById(id);
-        Usuario ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Oficial no encontrado"));
 
-        // 2. ¿Tiene la capacidad de gestionar usuarios?
-        if (ejecutor instanceof CapacidadGestionCompania oficialConMando) {
+    public void eliminarCompania(Long idAdmin, Long idCompania) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
-            // 3. Le pedimos al oficial que valide la operación (Lógica de Negocio)
-            oficialConMando.eliminarCompania(id);
-
-            // 4. Si llegamos aquí sin excepciones, operamos en la DB (Lógica de Persistencia)
-            if (repoCompanias.existsById(id)) {
-                repoCompanias.deleteById(id);
-            } else {
-                throw new RuntimeException("La compania que desea borrar ya no existe.");
-            }
-
-        } else {
-            throw new RuntimeException("Acceso Denegado: Usted no tiene rango para gestionar usuarios.");
+        if (!ejecutor.tienePermiso(Recurso.COMPANIA, Accion.BORRAR)) {
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para eliminar compañías militares.");
         }
-    }
 
-    public void guardarCompania(CompaniaDTO dto) {
-        Compania entidad = Compania.builder().actividad_principal(dto.getActividadPrincipal()).build();
+        // Regla de Negocio: No puede eliminar la compañía a la que pertenece actualmente
+        if (ejecutor.getCompania() != null && ejecutor.getCompania().getId().equals(idCompania)) {
+            throw new ReglaNegocioException("Denegado: No puedes eliminar la compañía a la que perteneces actualmente.");
+        }
 
-        repoCompanias.save(entidad);
+        // Regla de Integridad Operativa: No dar de baja compañías con personal militar asignado
+        List<UsuarioEntity> usuariosEnCompania = repoUsuarios.findByCompaniaId(idCompania);
+        if (!usuariosEnCompania.isEmpty()) {
+            throw new ReglaNegocioException("Acción denegada: Existen " + usuariosEnCompania.size() +
+                    " efectivos militares asignados a esta compañía. Debe reasignarlos a otra unidad antes de darla de baja.");
+        }
 
-    }
-
-    // Convertir de Entidad a DTO para MOSTRAR
-    public CompaniaDTO obtenerCompania(Long id) {
-        Compania entidad = repoCompanias.findById(id).orElseThrow();
-
-        return CompaniaDTO.builder().id(entidad.getId()).actividadPrincipal(entidad.getActividad_principal()).build();
-    }
-    public void editarCompania(Long idCompania,CompaniaDTO dto){
-        Compania compania=repoCompanias.findById(idCompania).orElseThrow(() -> new RuntimeException("Compania no encontrado"));;
-        compania.setActividad_principal(dto.getActividadPrincipal());
+        CompaniaEntity compania = repoCompanias.findById(idCompania)
+                .orElseThrow(() -> new RecursosNoEncontradoException("La compañía que desea borrar ya no existe."));
+        compania.setEstado(false);
         repoCompanias.save(compania);
+    }
+
+    public void reactivarCompania(Long idAdmin, Long idCompania) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
+
+        if (!ejecutor.tienePermiso(Recurso.COMPANIA, Accion.MODIFICAR)) {
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para reactivar compañías.");
+        }
+
+        CompaniaEntity compania = repoCompanias.findById(idCompania)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Compañía no encontrada con ID: " + idCompania));
+        compania.setEstado(true);
+        repoCompanias.save(compania);
+    }
+
+    public void guardarCompania(Long idAdmin, CompaniaRequestDTO dto) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
+
+        if (!ejecutor.tienePermiso(Recurso.COMPANIA, Accion.CREAR)) {
+            throw new AccesoDenegadoException("Acceso Denegado: Su rol no permite crear compañías.");
+        }
+
+        if (dto.actividadPrincipal() == null || dto.actividadPrincipal().trim().length() < 3) {
+            throw new ReglaNegocioException("La actividad principal debe tener al menos 3 caracteres.");
+        }
+
+        CompaniaEntity entidad = companiaMapper.toEntity(dto);
+        repoCompanias.save(entidad);
+    }
+
+    public CompaniaResponseDTO obtenerCompania(Long id) {
+        CompaniaEntity entidad = repoCompanias.findById(id)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Compañía no encontrada"));
+        return companiaMapper.toDTO(entidad);
+    }
+
+    public void editarCompania(Long idAdmin, Long idCompania, CompaniaRequestDTO dto) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
+
+        if (!ejecutor.tienePermiso(Recurso.COMPANIA, Accion.MODIFICAR)) {
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para editar compañías.");
+        }
+
+        if (dto.actividadPrincipal() == null || dto.actividadPrincipal().trim().isEmpty()) {
+            throw new ReglaNegocioException("La actividad principal de la compañía no puede estar vacía.");
+        }
+
+        CompaniaEntity companiaExistente = repoCompanias.findById(idCompania)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Compañía no encontrada"));
+
+        companiaMapper.updateEntity(companiaExistente, dto);
+        repoCompanias.save(companiaExistente);
     }
 }

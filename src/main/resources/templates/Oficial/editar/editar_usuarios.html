@@ -142,7 +142,7 @@
                 <i class="fa-solid fa-triangle-exclamation me-2"></i> <span th:text="${error}"></span>
             </div>
 
-            <form th:action="@{/api/oficial/editar/usuario}" th:object="${usuarioDto}" method="post">
+            <form th:action="@{/api/usuario/editar}" th:object="${usuarioDto}" method="post">
 
                 <div class="seccion-id-ingreso">
                     <label class="etiqueta-form">ID Militar del Usuario (Obligatorio)</label>
@@ -194,7 +194,7 @@
                     <button type="submit" class="btn-principal">
                         <i class="fa-solid fa-save me-2"></i>Ejecutar Actualización
                     </button>
-                    <a th:href="@{/api/oficial/consultar/usuario}" class="btn-secundario">
+                    <a th:href="@{/api/usuario/consultar}" class="btn-secundario">
                         Cancelar
                     </a>
                 </div>

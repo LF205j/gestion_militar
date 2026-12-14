@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión Militar | Nuevo Servicio</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/navbar.css}">
+    <link rel="stylesheet" th:href="@{/css/Home.css}">
+    <link rel="stylesheet" th:href="@{/css/gestion.css}">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<header th:replace="~{fragments/navbar :: navbar_militar}"></header>
+
+<main class="area-gestion-militar">
+    <div class="tarjeta-principal">
+
+        <!-- 1. Cabecera Reutilizable -->
+        <div th:replace="~{fragments/cardFormulario :: header_formulario(
+            'Registro de Nuevo Servicio Militar', 
+            'Defina las características y requerimiento de rango de la misión', 
+            'fa-solid fa-person-military-pointing'
+        )}"></div>
+
+        <div class="cuerpo-formulario">
+
+            <!-- 2. Alertas Reutilizables -->
+            <div th:replace="~{fragments/alertas :: alertas_sistema}"></div>
+
+            <!-- 3. Formulario -->
+            <form th:action="@{${targetAction}}" method="post">
+
+                <div class="seccion-input">
+                    <label class="etiqueta-form">Nombre del Servicio</label>
+                    <input type="text" name="nombre_servicio" class="input-estilizado" 
+                           placeholder="Ej: Guardia Nocturna, Patrullaje Fronterizo..." required>
+                </div>
+
+                <div class="seccion-input">
+                    <label class="etiqueta-form">Descripción Operativa</label>
+                    <input type="text" name="descripcion_servicio" class="input-estilizado" 
+                           placeholder="Detalles sobre las tareas a realizar..." required>
+                </div>
+
+                <div class="seccion-input">
+                    <label class="etiqueta-form">Rango / Nivel de Jerarquía Requerido</label>
+                    <select name="rango" class="input-estilizado" required>
+                        <option value="1">Nivel 1 - Soldado (Básico)</option>
+                        <option value="2">Nivel 2 - Suboficial (Operativo)</option>
+                        <option value="3">Nivel 3 - Oficial (Comando)</option>
+                    </select>
+                </div>
+
+                <!-- 4. Botones Reutilizables -->
+                <div th:replace="~{fragments/cardFormulario :: botones_formulario(
+                    'Guardar Servicio', 
+                    '/api/servicio/consultar'
+                )}"></div>
+
+            </form>
+        </div>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    lucide.createIcons();
+</script>
+</body>
+</html>

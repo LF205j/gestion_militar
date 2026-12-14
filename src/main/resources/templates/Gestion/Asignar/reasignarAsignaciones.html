@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión Militar - Reasignación Masiva</title>
+    <link rel="stylesheet" th:href="@{/css/Home.css}">
+    <link rel="stylesheet" th:href="@{/css/navbar.css}">
+    <link rel="stylesheet" th:href="@{/css/gestion.css}">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<header th:replace="~{fragments/navbar :: navbar_militar}"></header>
+
+<main class="dashboard-container" style="display: flex; justify-content: center; padding-top: 40px;">
+
+    <div class="profile-card" style="max-width: 600px; width: 100%;">
+        <div class="profile-header" style="background-color: #e67e22; color: white; padding: 20px 30px; border-radius: 8px 8px 0 0;">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="profile-avatar" style="background: rgba(255,255,255,0.2); width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; border-radius: 8px;">
+                    <i data-lucide="refresh-cw" style="width: 24px; height: 24px;"></i>
+                </div>
+                <div>
+                    <h2 style="margin: 0; font-size: 1.4rem;">Reasignación Masiva de Destinos</h2>
+                    <small style="opacity: 0.9;">Trasladar todo el personal de una unidad militar hacia otra</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="cuerpo-formulario" style="background: white; padding: 30px; border: 1px solid #ddd; border-top: none; border-radius: 0 0 8px 8px; display: block; width: 100%;">
+
+            <!-- Alertas del Sistema -->
+            <div th:replace="~{fragments/alertas :: alertas_sistema}"></div>
+
+            <form th:action="@{${targetAction != null ? targetAction : '/api/asignacion/reasignar'}}" method="post" id="formReasignar">
+
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; font-weight: bold; color: #2c3e50; margin-bottom: 10px;">
+                        Seleccione el tipo de unidad a reasignar:
+                    </label>
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" class="tipo-btn active" id="btnCuartel" onclick="seleccionarTipo('cuartel')">
+                            <i data-lucide="shield" style="width: 14px; vertical-align: middle;"></i> Cuartel
+                        </button>
+                        <button type="button" class="tipo-btn" id="btnCompania" onclick="seleccionarTipo('compania')">
+                            <i data-lucide="flag" style="width: 14px; vertical-align: middle;"></i> Compañía
+                        </button>
+                        <button type="button" class="tipo-btn" id="btnCuerpo" onclick="seleccionarTipo('cuerpo')">
+                            <i data-lucide="award" style="width: 14px; vertical-align: middle;"></i> Cuerpo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Input Origen Cuartel -->
+                <div id="campoCuartel" class="info-box" style="margin-bottom: 20px; border-left: 4px solid #e67e22; padding-left: 15px;">
+                    <label for="idCuartel" style="display: block; font-weight: bold; color: #2c3e50; margin-bottom: 8px;">
+                        <i data-lucide="shield" style="width: 16px; vertical-align: middle;"></i> ID del Cuartel de Origen
+                    </label>
+                    <input type="number" id="idCuartel" name="idCuartel" required
+                           placeholder="ID del cuartel cuyos miembros serán trasladados..."
+                           style="width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 1rem; outline: none;">
+                </div>
+
+                <!-- Input Origen Compania -->
+                <div id="campoCompania" class="info-box" style="margin-bottom: 20px; border-left: 4px solid #e67e22; padding-left: 15px; display: none;">
+                    <label for="idCompania" style="display: block; font-weight: bold; color: #2c3e50; margin-bottom: 8px;">
+                        <i data-lucide="flag" style="width: 16px; vertical-align: middle;"></i> ID de la Compañía de Origen
+                    </label>
+                    <input type="number" id="idCompania" name="idCompania" disabled
+                           placeholder="ID de la compañía cuyos miembros serán trasladados..."
+                           style="width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 1rem; outline: none;">
+                </div>
+
+                <!-- Input Origen Cuerpo -->
+                <div id="campoCuerpo" class="info-box" style="margin-bottom: 20px; border-left: 4px solid #e67e22; padding-left: 15px; display: none;">
+                    <label for="idCuerpo" style="display: block; font-weight: bold; color: #2c3e50; margin-bottom: 8px;">
+                        <i data-lucide="award" style="width: 16px; vertical-align: middle;"></i> ID del Cuerpo de Origen
+                    </label>
+                    <input type="number" id="idCuerpo" name="idCuerpo" disabled
+                           placeholder="ID del cuerpo cuyos miembros serán trasladados..."
+                           style="width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 1rem; outline: none;">
+                </div>
+
+                <!-- Input Destino Común -->
+                <div class="info-box" style="margin-bottom: 25px; border-left: 4px solid #27ae60; padding-left: 15px;">
+                    <label for="idDestino" style="display: block; font-weight: bold; color: #2c3e50; margin-bottom: 8px;">
+                        <i data-lucide="map-pin" style="width: 16px; vertical-align: middle;"></i> ID de Destino (Nuevo Destino)
+                    </label>
+                    <input type="number" id="idDestino" name="idDestino" required
+                           placeholder="Ingrese el ID de la unidad receptora..."
+                           style="width: 100%; padding: 12px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 1rem; outline: none;">
+                </div>
+
+                <div style="display: flex; gap: 15px;">
+                    <button type="submit"
+                            onclick="return confirm('¿Está seguro de que desea trasladar a todo el personal de esta unidad? Esta operación modificará los registros en lote.')"
+                            style="flex: 2; background-color: #e67e22; color: white; border: none; padding: 14px; border-radius: 6px; cursor: pointer; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1rem;">
+                        <i data-lucide="arrow-right-left" style="width: 18px;"></i>
+                        Ejecutar Traslado Masivo
+                    </button>
+
+                    <a th:href="@{/api/asignacion/consultar}"
+                       style="flex: 1; text-align: center; background-color: #ecf0f1; color: #7f8c8d; text-decoration: none; padding: 14px; border-radius: 6px; font-weight: 600; border: 1px solid #bdc3c7;">
+                        Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<script>
+    function seleccionarTipo(tipo) {
+        document.getElementById('btnCuartel').classList.remove('active');
+        document.getElementById('btnCompania').classList.remove('active');
+        document.getElementById('btnCuerpo').classList.remove('active');
+
+        var campoCuartel = document.getElementById('campoCuartel');
+        var campoCompania = document.getElementById('campoCompania');
+        var campoCuerpo = document.getElementById('campoCuerpo');
+
+        var inputCuartel = document.getElementById('idCuartel');
+        var inputCompania = document.getElementById('idCompania');
+        var inputCuerpo = document.getElementById('idCuerpo');
+
+        // Reset
+        campoCuartel.style.display = 'none';
+        campoCompania.style.display = 'none';
+        campoCuerpo.style.display = 'none';
+
+        inputCuartel.disabled = true;
+        inputCompania.disabled = true;
+        inputCuerpo.disabled = true;
+
+        inputCuartel.required = false;
+        inputCompania.required = false;
+        inputCuerpo.required = false;
+
+        if (tipo === 'cuartel') {
+            document.getElementById('btnCuartel').classList.add('active');
+            campoCuartel.style.display = 'block';
+            inputCuartel.disabled = false;
+            inputCuartel.required = true;
+        } else if (tipo === 'compania') {
+            document.getElementById('btnCompania').classList.add('active');
+            campoCompania.style.display = 'block';
+            inputCompania.disabled = false;
+            inputCompania.required = true;
+        } else if (tipo === 'cuerpo') {
+            document.getElementById('btnCuerpo').classList.add('active');
+            campoCuerpo.style.display = 'block';
+            inputCuerpo.disabled = false;
+            inputCuerpo.required = true;
+        }
+    }
+
+    lucide.createIcons();
+</script>
+</body>
+</html>

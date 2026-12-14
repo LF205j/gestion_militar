@@ -1,18 +1,25 @@
 package com.defensa.gestion_militar.Services;
 
-import com.defensa.gestion_militar.Capacidad.CapacidadGestionCompania;
-import com.defensa.gestion_militar.Capacidad.CapacidadGestionCuartel;
-import com.defensa.gestion_militar.Capacidad.CapacidadGestionCuerpo;
-import com.defensa.gestion_militar.DTOs.*;
-import com.defensa.gestion_militar.Entity.Cuartel;
-import com.defensa.gestion_militar.Entity.Cuerpo;
-import com.defensa.gestion_militar.Entity.RealizaServicio;
-import com.defensa.gestion_militar.Entity.Usuario;
+import com.defensa.gestion_militar.DTOs.Request.CuerpoRequestDTO;
+import com.defensa.gestion_militar.DTOs.Response.CuerpoResponseDTO;
+import com.defensa.gestion_militar.Entity.CuerpoEntity;
+import com.defensa.gestion_militar.Entity.UsuarioEntity;
+import com.defensa.gestion_militar.Enum.Accion;
+import com.defensa.gestion_militar.Enum.Recurso;
+import com.defensa.gestion_militar.Exceptions.AccesoDenegadoException;
+import com.defensa.gestion_militar.Exceptions.RecursosNoEncontradoException;
+import com.defensa.gestion_militar.Exceptions.ReglaNegocioException;
 import com.defensa.gestion_militar.Mappers.CuerpoMapper;
-import com.defensa.gestion_militar.Mappers.ServiciosMapper;
 import com.defensa.gestion_militar.Repositorios.Repo_Cuerpos;
 import com.defensa.gestion_militar.Repositorios.Repo_Usuarios;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -22,7 +29,7 @@ import java.util.stream.Collectors;
 public class CuerpoService {
 
     @Autowired
-    Repo_Cuerpos repoCuerpos;
+    private Repo_Cuerpos repoCuerpos;
 
     @Autowired
     private CuerpoMapper cuerpoMapper;
@@ -30,41 +37,145 @@ public class CuerpoService {
     @Autowired
     private Repo_Usuarios repoUsuarios;
 
-    public List<CuerpoDTO> obtenerTodosLosCuerpos() {
-        // Trae de la tabla 'usuarios' sin importar si son Soldados u Oficiales
+    private UsuarioEntity obtenerUsuarioLogueado() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getName())) {
+            return null;
+        }
+        Object principal = authentication.getPrincipal();
+        String email = (principal instanceof UserDetails)
+                ? ((UserDetails) principal).getUsername()
+                : principal.toString();
+        return repoUsuarios.findByEmail(email).orElse(null);
+    }
+
+    public List<CuerpoResponseDTO> obtenerTodosLosCuerpos() {
         return repoCuerpos.findAll().stream()
                 .map(cuerpoMapper::toDTO)
                 .collect(Collectors.toList());
     }
-    public CuerpoDTO obtenerCuerpoPorId(Long idCuerpo){
 
-            return repoCuerpos.findById(idCuerpo)
-                    .map(cuerpoMapper::toDTO)
-                    .orElse(null);
-    }
+    public Page<CuerpoResponseDTO> listarCuerposPaginados(Boolean estado, int page, int size, String sortBy, String sortDir) {
+        String campo = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
+            case "denominacion", "denominacion_cuerpo", "denominacioncuerpo" -> "denominacion_cuerpo";
+            case "estado" -> "estado";
+            default -> "id";
+        };
+        Sort sort = "desc".equalsIgnoreCase(sortDir) ? Sort.by(campo).descending() : Sort.by(campo).ascending();
+        Pageable pageable = PageRequest.of(Math.max(0, page), size > 0 ? size : 10, sort);
 
-    public void eliminarCuerpo(Long id){
-        if (!repoCuerpos.existsById(id)){
-            throw new RuntimeException("El cuerpo con ID " + id + " no existe.");
+        // Regla de Negocio: Los soldados solo pueden ver SU Cuerpo asignado
+        UsuarioEntity ejecutor = obtenerUsuarioLogueado();
+        if (ejecutor != null && ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+            CuerpoEntity cuerpo = ejecutor.getCuerpo();
+            if (cuerpo == null) {
+                return Page.empty(pageable);
+            }
+            if (estado != null && !cuerpo.getEstado().equals(estado)) {
+                return Page.empty(pageable);
+            }
+            return new PageImpl<>(List.of(cuerpoMapper.toDTO(cuerpo)), pageable, 1);
         }
-        repoCuerpos.deleteById(id);
+
+        Page<CuerpoEntity> pagina;
+        if (estado != null) {
+            pagina = repoCuerpos.findByEstado(estado, pageable);
+        } else {
+            pagina = repoCuerpos.findAll(pageable);
+        }
+        return pagina.map(cuerpoMapper::toDTO);
     }
 
-    public void guardarCuerpo(CuerpoDTO dto) {
-        Cuerpo entidad = Cuerpo.builder().denominacion_cuerpo(dto.getDenominacionCuerpo()).build();
+    public CuerpoResponseDTO obtenerCuerpoPorId(Long idAdmin, Long idCuerpo) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
+
+        if (!ejecutor.tienePermiso(Recurso.CUERPO, Accion.CONSULTAR)) {
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para consultar cuerpos militares.");
+        }
+
+        if (ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+            if (ejecutor.getCuerpo() == null || !ejecutor.getCuerpo().getId().equals(idCuerpo)) {
+                throw new AccesoDenegadoException("Acceso restringido: Como soldado solo puedes consultar tu propio cuerpo asignado.");
+            }
+        }
+
+        return repoCuerpos.findById(idCuerpo)
+                .map(cuerpoMapper::toDTO)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Cuerpo no encontrado con ID: " + idCuerpo));
+    }
+
+    public void eliminarCuerpo(Long idAdmin, Long idCuerpo) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
+
+        if (!ejecutor.tienePermiso(Recurso.CUERPO, Accion.BORRAR)) {
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para eliminar cuerpos militares.");
+        }
+
+        // Regla de negocio: no auto-eliminar el cuerpo asignado
+        if (ejecutor.getCuerpo() != null && ejecutor.getCuerpo().getId().equals(idCuerpo)) {
+            throw new ReglaNegocioException("Denegado: No puedes eliminar el cuerpo militar al que perteneces actualmente.");
+        }
+
+        // Regla de Integridad Operativa: No dar de baja cuerpos con personal militar asignado
+        List<UsuarioEntity> usuariosEnCuerpo = repoUsuarios.findByCuerpoId(idCuerpo);
+        if (!usuariosEnCuerpo.isEmpty()) {
+            throw new ReglaNegocioException("Acción denegada: Existen " + usuariosEnCuerpo.size() +
+                    " efectivos militares asignados a este cuerpo militar. Debe reasignarlos a otro cuerpo antes de darlo de baja.");
+        }
+
+        CuerpoEntity cuerpo = repoCuerpos.findById(idCuerpo)
+                .orElseThrow(() -> new RecursosNoEncontradoException("El cuerpo militar que desea borrar no existe."));
+        cuerpo.setEstado(false);
+        repoCuerpos.save(cuerpo);
+    }
+
+    public void reactivarCuerpo(Long idAdmin, Long idCuerpo) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
+
+        if (!ejecutor.tienePermiso(Recurso.CUERPO, Accion.MODIFICAR)) {
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para reactivar cuerpos militares.");
+        }
+
+        CuerpoEntity cuerpo = repoCuerpos.findById(idCuerpo)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Cuerpo no encontrado con ID: " + idCuerpo));
+        cuerpo.setEstado(true);
+        repoCuerpos.save(cuerpo);
+    }
+
+    public void guardarCuerpo(Long idAdmin, CuerpoRequestDTO dto) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
+
+        if (!ejecutor.tienePermiso(Recurso.CUERPO, Accion.CREAR)) {
+            throw new AccesoDenegadoException("Acceso Denegado: Su rango no permite registrar cuerpos militares.");
+        }
+
+        CuerpoEntity entidad = cuerpoMapper.toEntity(dto);
         repoCuerpos.save(entidad);
     }
-    // Convertir de Entidad a DTO para MOSTRAR
-    public CuerpoDTO obtenerCuerpo(Long id) {
-        Cuerpo entidad = repoCuerpos.findById(id).orElseThrow();
 
-        return CuerpoDTO.builder().id(entidad.getId()).denominacionCuerpo(entidad.getDenominacion_cuerpo()).build();
+    public CuerpoResponseDTO obtenerCuerpo(Long id) {
+        CuerpoEntity entidad = repoCuerpos.findById(id)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Cuerpo no encontrado"));
+        return cuerpoMapper.toDTO(entidad);
     }
-    public void editarCuerpo(Long idCuerpo, CuerpoDTO dto) {
-        // 1. Buscamos la entidad original por ID
-        Cuerpo cuerpoExistente = repoCuerpos.findById(idCuerpo).orElseThrow(() -> new RuntimeException("Cuerpo no encontrado"));
-        cuerpoExistente.setDenominacion_cuerpo(dto.getDenominacionCuerpo());
-        repoCuerpos.save(cuerpoExistente);
 
+    public void editarCuerpo(Long idAdmin, Long idCuerpo, CuerpoRequestDTO dto) {
+        UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
+
+        if (!ejecutor.tienePermiso(Recurso.CUERPO, Accion.MODIFICAR)) {
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para editar cuerpos militares.");
+        }
+
+        CuerpoEntity cuerpoExistente = repoCuerpos.findById(idCuerpo)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Cuerpo no encontrado"));
+
+        cuerpoMapper.updateEntity(cuerpoExistente, dto);
+        repoCuerpos.save(cuerpoExistente);
     }
 }

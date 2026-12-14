@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión Militar | Personal Militar</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/navbar.css}">
+    <link rel="stylesheet" th:href="@{/css/Home.css}">
+    <link rel="stylesheet" th:href="@{/css/gestion.css}">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<header th:replace="~{fragments/navbar :: navbar_militar}"></header>
+
+<main class="container py-5" style="max-width: 1100px;">
+
+    <!-- 1. Encabezado Componentizado -->
+    <div th:replace="~{fragments/encabezado :: encabezado_gestion(
+        'Gestión de Personal Militar', 
+        'Administra los legajos, grados jerárquicos y cuentas de acceso de los efectivos.', 
+        '+ Nuevo Usuario', 
+        '/api/usuario/agregar'
+    )}"></div>
+
+    <!-- 2. Alertas del Sistema -->
+    <div th:replace="~{fragments/alertas :: alertas_sistema}"></div>
+
+    <!-- Aviso contextual para Suboficial -->
+    <div sec:authorize="hasRole('SUBOFICIAL')" class="aviso-perfil-militar">
+        <i class="fa-solid fa-circle-info"></i>
+        <div class="d-flex align-items-center flex-wrap gap-1">
+            <strong>Jerarquía Suboficial:</strong>
+            <span>Por normativa militar, su alcance de consulta y gestión operativa comprende exclusivamente al personal de rango <strong>SOLDADO</strong>.</span>
+            <span class="badge-tag-alcance">Filtro Automático</span>
+        </div>
+    </div>
+
+    <!-- 3. Barra de Filtros de Consulta (Estado y Ordenamiento) -->
+    <div class="tarjeta-filtros-consulta">
+        <form th:action="@{/api/usuario/consultar}" method="get" class="row g-3 align-items-end">
+            <!-- Filtro de Estado: Activo (1/true) / Inactivo (0/false) / Todos -->
+            <div class="col-md-4 col-sm-6">
+                <div class="filtro-control-grupo">
+                    <label for="filtroEstado" class="filtro-label">
+                        <i class="fa-solid fa-filter me-1"></i> Estado
+                    </label>
+                    <select id="filtroEstado" name="estado" class="filtro-select">
+                        <option value="" th:selected="${estado == null}">Todos los Estados</option>
+                        <option value="true" th:selected="${estado != null and estado == true}">Activos (1 / true)</option>
+                        <option value="false" th:selected="${estado != null and estado == false}">Inactivos (0 / false)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Filtro de Ordenar Por -->
+            <div class="col-md-3 col-sm-6">
+                <div class="filtro-control-grupo">
+                    <label for="filtroSortBy" class="filtro-label">
+                        <i class="fa-solid fa-arrow-down-a-z me-1"></i> Ordenar Por
+                    </label>
+                    <select id="filtroSortBy" name="sortBy" class="filtro-select">
+                        <option value="id" th:selected="${sortBy == 'id'}">Legajo (ID)</option>
+                        <option value="nombre" th:selected="${sortBy == 'nombre'}">Nombre</option>
+                        <option value="apellido" th:selected="${sortBy == 'apellido'}">Apellido</option>
+                        <option value="email" th:selected="${sortBy == 'email'}">Correo Institucional</option>
+                        <option value="estado" th:selected="${sortBy == 'estado'}">Estado</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Filtro de Dirección -->
+            <div class="col-md-3 col-sm-6">
+                <div class="filtro-control-grupo">
+                    <label for="filtroSortDir" class="filtro-label">
+                        <i class="fa-solid fa-arrow-up-wide-short me-1"></i> Dirección
+                    </label>
+                    <select id="filtroSortDir" name="sortDir" class="filtro-select">
+                        <option value="asc" th:selected="${sortDir == 'asc'}">Ascendente (A-Z, 1-9)</option>
+                        <option value="desc" th:selected="${sortDir == 'desc'}">Descendente (Z-A, 9-1)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Botones Filtrar y Limpiar -->
+            <div class="col-md-2 col-sm-6 d-flex gap-2">
+                <button type="submit" class="btn-filtro-aplicar flex-grow-1" title="Aplicar filtros">
+                    <i class="fa-solid fa-magnifying-glass"></i> Filtrar
+                </button>
+                <a th:href="@{/api/usuario/consultar}" class="btn-filtro-limpiar" title="Restablecer filtros">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- 4. Tabla Moderna SaaS -->
+    <div class="tarjeta-tabla-saas">
+        <div class="table-responsive">
+            <table class="tabla-moderna">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Efectivo / Personal</th>
+                        <th>Correo Institucional</th>
+                        <th>Rango / Rol</th>
+                        <th>Destino Asignado</th>
+                        <th>Estado</th>
+                        <th class="text-end pe-4">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="u : ${usuarios.content}">
+                        <td class="ps-4">
+                            <span class="fw-bold text-dark fs-6" th:text="${u.nombre + ' ' + u.apellido}"></span>
+                            <br><small class="text-muted" th:text="'Legajo ID: #' + ${u.id}"></small>
+                        </td>
+                        <td class="text-secondary" th:text="${u.email}"></td>
+                        <td>
+                            <span th:if="${u.tipoUsuario == 'ROLE_OFICIAL'}" class="badge bg-danger">Oficial</span>
+                            <span th:if="${u.tipoUsuario == 'ROLE_SUBOFICIAL'}" class="badge bg-warning text-dark">Suboficial</span>
+                            <span th:if="${u.tipoUsuario == 'ROLE_SOLDADO'}" class="badge bg-info text-dark">Soldado</span>
+                            <span th:if="${u.tipoUsuario != 'ROLE_OFICIAL' and u.tipoUsuario != 'ROLE_SUBOFICIAL' and u.tipoUsuario != 'ROLE_SOLDADO'}" 
+                                  class="badge-pildora" th:text="${u.tipoUsuario}"></span>
+                        </td>
+                        <td>
+                            <span class="text-muted small" th:text="${u.nombreCuartel != null ? u.nombreCuartel : 'Sin Cuartel'}"></span>
+                        </td>
+                        <!-- Badge de Estado (Activo 1 / Inactivo 0) -->
+                        <td th:replace="~{fragments/table :: badge_estado(${u.estado})}"></td>
+                        <!-- Columna de Acciones (Editar, Baja Lógica, Reactivar) -->
+                        <td class="pe-4" th:replace="~{fragments/table :: columna_acciones_estado(
+                            '/api/usuario/editar?id=' + ${u.id}, 
+                            '/api/usuario/eliminar?id=' + ${u.id},
+                            '/api/usuario/reactivar?id=' + ${u.id},
+                            ${u.estado}
+                        )}"></td>
+                    </tr>
+                    <tr th:if="${usuarios.empty}" 
+                        th:replace="~{fragments/table :: fila_vacia(6, 'No se encontraron usuarios o efectivos registrados con los criterios seleccionados.')}">
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 5. Barra de Paginación SaaS -->
+        <div th:replace="~{fragments/paginacion :: barra_paginacion(${usuarios}, '/api/usuario/consultar', ${estado}, ${sortBy}, ${sortDir})}"></div>
+    </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    lucide.createIcons();
+</script>
+</body>
+</html>
