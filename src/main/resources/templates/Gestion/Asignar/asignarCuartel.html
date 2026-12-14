@@ -33,15 +33,25 @@
             <form th:action="@{${targetAction != null ? targetAction : '/api/asignacion/asignar/cuartel'}}" method="post">
 
                 <div class="seccion-input">
-                    <label class="etiqueta-form">ID del Personal Militar</label>
-                    <input type="number" id="usuarioId" name="usuarioId" class="input-estilizado" 
-                           placeholder="Ingrese el ID del militar..." required>
+                    <label class="etiqueta-form">Personal Militar</label>
+                    <select id="usuarioId" name="usuarioId" class="input-estilizado" required>
+                        <option value="">-- Seleccione un efectivo --</option>
+                        <option th:each="u : ${usuariosDisponibles}"
+                                th:value="${u.id}"
+                                th:text="${u.nombre + ' ' + u.apellido + ' (' + #strings.replace(u.tipoUsuario, 'ROLE_', '') + ')'}">
+                        </option>
+                    </select>
                 </div>
 
                 <div class="seccion-input">
-                    <label class="etiqueta-form">ID del Cuartel Destino</label>
-                    <input type="number" id="idCuartel" name="idCuartel" class="input-estilizado" 
-                           placeholder="Ingrese el ID del cuartel..." required>
+                    <label class="etiqueta-form">Cuartel Destino</label>
+                    <select id="idCuartel" name="idCuartel" class="input-estilizado" required>
+                        <option value="">-- Seleccione un cuartel --</option>
+                        <option th:each="c : ${cuartelesDisponibles}"
+                                th:value="${c.id}"
+                                th:text="${c.nombreCuartel + ' - ' + c.ubicacion}">
+                        </option>
+                    </select>
                 </div>
 
                 <!-- 4. Botones Reutilizables -->

@@ -61,17 +61,19 @@
                                th:value="${rolSeleccionado.nombre}"
                                class="form-control"
                                required
-                               th:readonly="${rolSeleccionado.nombre == 'ROLE_OFICIAL'}">
-                        <small th:if="${rolSeleccionado.nombre == 'ROLE_OFICIAL'}" class="text-muted">
-                            El nombre del rol de Oficial principal es inmutable.
+                               th:readonly="${rolSeleccionado.esRolSistema()}">
+                        <small th:if="${rolSeleccionado.esRolSistema()}" class="text-muted">
+                            El nombre de los roles protegidos del sistema es inmutable.
                         </small>
                     </div>
                     <div class="col-md-5">
                         <label class="etiqueta-form fw-bold mb-1">Nivel de Jerarquía Militar</label>
                         <select name="nivelJerarquia" class="form-select" required>
-                            <option value="1" th:selected="${rolSeleccionado.nivelJerarquia == 1}">Nivel 1 - Soldado (Básico)</option>
-                            <option value="2" th:selected="${rolSeleccionado.nivelJerarquia == 2}">Nivel 2 - Suboficial (Operativo)</option>
-                            <option value="3" th:selected="${rolSeleccionado.nivelJerarquia == 3}">Nivel 3 - Oficial (Comando)</option>
+                            <option th:each="nivel : ${nivelesJerarquia}"
+                                    th:value="${nivel.nivel}"
+                                    th:text="${nivel.etiquetaCompleta}"
+                                    th:selected="${rolSeleccionado.nivelJerarquia == nivel.nivel}">
+                            </option>
                         </select>
                     </div>
                 </div>

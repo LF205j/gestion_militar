@@ -6,6 +6,7 @@ import com.defensa.gestion_militar.Entity.PermisoEntity;
 import com.defensa.gestion_militar.Entity.RolEntity;
 import com.defensa.gestion_militar.Entity.UsuarioEntity;
 import com.defensa.gestion_militar.Enum.Accion;
+import com.defensa.gestion_militar.Enum.NivelJerarquia;
 import com.defensa.gestion_militar.Enum.Recurso;
 import com.defensa.gestion_militar.Exceptions.AccesoDenegadoException;
 import com.defensa.gestion_militar.Exceptions.RecursosNoEncontradoException;
@@ -117,7 +118,8 @@ public class RolService {
 
         RolEntity nuevoRol = RolEntity.builder()
                 .nombre(nombreFormateado)
-                .nivelJerarquia(dto.nivelJerarquia() != null ? dto.nivelJerarquia() : 1)
+                .nivelJerarquia(dto.nivelJerarquia() != null ? dto.nivelJerarquia() : NivelJerarquia.BASICO.getNivel())
+                .esSistema(false)
                 .permisos(permisos)
                 .build();
 
@@ -136,6 +138,9 @@ public class RolService {
             String nombreFormateado = dto.nombre().trim().toUpperCase();
             if (!nombreFormateado.startsWith("ROLE_")) {
                 nombreFormateado = "ROLE_" + nombreFormateado;
+            }
+            if (rol.esRolSistema() && !rol.getNombre().equalsIgnoreCase(nombreFormateado)) {
+                throw new ReglaNegocioException("No se puede renombrar un rol protegido del sistema (" + rol.getNombre() + ").");
             }
             if (!rol.getNombre().equalsIgnoreCase(nombreFormateado)
                     && repoRoles.findByNombre(nombreFormateado).isPresent()) {
@@ -165,9 +170,8 @@ public class RolService {
         RolEntity rol = repoRoles.findById(idRol)
                 .orElseThrow(() -> new RecursosNoEncontradoException("El rol con ID " + idRol + " no existe."));
 
-        if ("ROLE_OFICIAL".equals(rol.getNombre()) || "ROLE_SUBOFICIAL".equals(rol.getNombre())
-                || "ROLE_SOLDADO".equals(rol.getNombre())) {
-            throw new ReglaNegocioException("No se pueden dar de baja los roles base del sistema (" + rol.getNombre() + ").");
+        if (rol.esRolSistema()) {
+            throw new ReglaNegocioException("No se pueden dar de baja los roles protegidos del sistema (" + rol.getNombre() + ").");
         }
 
         // Regla de Integridad Operativa: No dar de baja roles asignados a usuarios activos

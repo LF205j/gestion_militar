@@ -20,8 +20,8 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("Gestión Militar – API REST (JSON)")
                         .description("API REST del Sistema de Gestión Militar con autenticación JWT Bearer y RBAC. "
-                                + "1) Ejecutá POST /api/auth/login para obtener tu token. "
-                                + "2) Tocá el botón 'Authorize' arriba a la derecha y pegá el token.")
+                                + "1) Ejecute POST /api/auth/login para obtener su token. "
+                                + "2) Presione el botón 'Authorize' en la esquina superior derecha e ingrese el token.")
                         .version("v1"))
                 .addSecurityItem(new SecurityRequirement().addList(SECURITY_SCHEME_NAME))
                 .components(new Components()
@@ -33,10 +33,19 @@ public class OpenApiConfig {
     }
 
     @Bean
-    public GroupedOpenApi apiRestV1Group() {
+    public GroupedOpenApi apiRestGroup() {
         return GroupedOpenApi.builder()
-                .group("api-rest-v1")
-                .pathsToMatch("/api/auth/**", "/api/v1/**")
+                .group("api-rest")
+                .pathsToMatch(
+                        "/api/auth/**",
+                        "/api/perfil/**",
+                        "/api/cuarteles/**",
+                        "/api/companias/**",
+                        "/api/cuerpos/**",
+                        "/api/servicios/**",
+                        "/api/usuarios/**",
+                        "/api/roles/**",
+                        "/api/asignaciones/**")
                 .build();
     }
 }

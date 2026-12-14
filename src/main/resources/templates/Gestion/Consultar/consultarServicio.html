@@ -15,7 +15,7 @@
 <header th:replace="~{fragments/navbar :: navbar_militar}"></header>
 
 <main class="container py-5" style="max-width: 1050px;"
-      th:attr="data-solo-lectura=${#authorization.expression('hasRole(''SOLDADO'')')}">
+      th:attr="data-solo-lectura=${soloLectura}">
 
     <!-- 1. Encabezado Componentizado -->
     <div th:replace="~{fragments/encabezado :: encabezado_gestion(
@@ -28,13 +28,12 @@
     <!-- 2. Alertas del Sistema -->
     <div th:replace="~{fragments/alertas :: alertas_sistema}"></div>
 
-    <!-- Aviso contextual para Soldado -->
-    <div sec:authorize="hasRole('SOLDADO')" class="aviso-perfil-militar">
+    <div th:if="${alcanceRestringido}" class="aviso-perfil-militar">
         <i class="fa-solid fa-id-badge"></i>
         <div class="d-flex align-items-center flex-wrap gap-1">
-            <strong>Perfil Soldado:</strong>
+            <strong>Alcance restringido:</strong>
             <span>Visualizando exclusivamente sus <strong>Servicios Asignados</strong>.</span>
-            <span class="badge-tag-alcance"><i class="fa-solid fa-lock me-1"></i>Solo lectura</span>
+            <span th:if="${soloLectura}" class="badge-tag-alcance"><i class="fa-solid fa-lock me-1"></i>Solo lectura</span>
         </div>
     </div>
 
@@ -91,7 +90,7 @@
         </form>
     </div>
 
-    <!-- 4. Tabla Moderna SaaS (poblada por fetch('/api/v1/servicios') en JSON) -->
+    <!-- 4. Tabla Moderna SaaS (poblada por fetch('/api/servicios') en JSON) -->
     <div class="tarjeta-tabla-saas">
         <div class="table-responsive">
             <table class="tabla-moderna">
@@ -119,15 +118,14 @@
     document.addEventListener('DOMContentLoaded', function () {
         const soloLectura = document.querySelector('main')?.dataset.soloLectura === 'true';
 
-        function renderBadgeRango(rango) {
-            if (rango === 3) return `<span class="badge bg-danger">Nivel 3 (Oficial)</span>`;
-            if (rango === 2) return `<span class="badge bg-warning text-dark">Nivel 2 (Suboficial)</span>`;
-            if (rango === 1) return `<span class="badge bg-info text-dark">Nivel 1 (Soldado)</span>`;
-            return `<span class="badge-pildora-gray">Nivel ${GestionCSR.escapeHtml(rango)}</span>`;
+        function renderBadgeRango(rango, descripcion) {
+            const texto = descripcion || `Nivel ${rango ?? '-'}`;
+            const clase = rango >= 3 ? 'bg-danger' : (rango === 2 ? 'bg-warning text-dark' : 'bg-info text-dark');
+            return `<span class="badge ${clase}">${GestionCSR.escapeHtml(texto)}</span>`;
         }
 
         GestionCSR.initTablaCrud({
-            apiEndpoint: '/api/v1/servicios',
+            apiEndpoint: '/api/servicios',
             colspan: 5,
             emptyMessage: 'No se encontraron servicios registrados con los criterios seleccionados.',
             renderRow: function (s) {
@@ -138,7 +136,7 @@
                             <br><small class="text-muted">ID: #${GestionCSR.escapeHtml(s.id)}</small>
                         </td>
                         <td class="text-secondary">${GestionCSR.escapeHtml(s.descripcionServicio)}</td>
-                        <td>${renderBadgeRango(s.rango)}</td>
+                        <td>${renderBadgeRango(s.rango, s.descripcionRango)}</td>
                         <td>${GestionCSR.renderBadgeEstado(s.estado)}</td>
                         <td class="text-end text-nowrap pe-4" style="width: 110px;">
                             ${GestionCSR.renderAccionesEstado({

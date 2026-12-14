@@ -5,14 +5,15 @@ import com.defensa.gestion_militar.DTOs.Response.CuartelResponseDTO;
 import com.defensa.gestion_militar.Entity.UsuarioEntity;
 import com.defensa.gestion_militar.Services.CuartelService;
 import com.defensa.gestion_militar.Services.UsuariosService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
+import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-@Controller
-@RequestMapping("/api/cuartel")
+@RestController
+@RequestMapping("/api/cuarteles")
 public class CuartelController {
 
     @Autowired
@@ -21,109 +22,46 @@ public class CuartelController {
     @Autowired
     private UsuariosService usuariosService;
 
-    // ==========================================
-    // CONSULTAR
-    // ==========================================
-
-    @GetMapping("/consultar")
-    public String consultarCuarteles() {
-        // Esqueleto HTML (CSR): la tabla y paginación cargan JSON vía fetch('/api/v1/cuarteles')
-        return "Gestion/Consultar/consultarCuartel";
+    @GetMapping
+    public ResponseEntity<Page<CuartelResponseDTO>> listarCuarteles(
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "10") int size,
+            @RequestParam(value = "estado", required = false) Boolean estado,
+            @RequestParam(value = "sortBy", defaultValue = "id") String sortBy,
+            @RequestParam(value = "sortDir", defaultValue = "asc") String sortDir) {
+        return ResponseEntity.ok(cuartelService.listarCuartelesPaginados(estado, page, size, sortBy, sortDir));
     }
 
-    @PostMapping("/consultar")
-    public String obtenerCuartelPorId(@RequestParam("id") Long id, Model model) {
+    @GetMapping("/{id}")
+    public ResponseEntity<CuartelResponseDTO> obtenerCuartelPorId(@PathVariable Long id) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        CuartelResponseDTO cuartelEncontrado = cuartelService.obtenerCuartelPorId(usuario.getId(), id);
-        model.addAttribute("cuartel", cuartelEncontrado);
-        model.addAttribute("cuarteles", cuartelService.listarCuartelesPaginados(null, 0, 10, "id", "asc"));
-        model.addAttribute("estado", null);
-        model.addAttribute("sortBy", "id");
-        model.addAttribute("sortDir", "asc");
-        model.addAttribute("urlBase", "/api/cuartel/consultar");
-        return "Gestion/Consultar/consultarCuartel";
+        return ResponseEntity.ok(cuartelService.obtenerCuartelPorId(usuario.getId(), id));
     }
 
-    @GetMapping("/reactivar")
-    public String reactivarCuartel(@RequestParam("id") Long id, RedirectAttributes ra) {
+    @PostMapping
+    public ResponseEntity<CuartelResponseDTO> crearCuartel(@Valid @RequestBody CuartelRequestDTO dto) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        cuartelService.reactivarCuartel(usuario.getId(), id);
-        ra.addFlashAttribute("mensaje", "Cuartel con ID " + id + " reactivado con éxito (Alta lógica).");
-        return "redirect:/api/cuartel/consultar";
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(cuartelService.guardarCuartel(usuario.getId(), dto));
     }
 
-    // ==========================================
-    // AGREGAR
-    // ==========================================
-
-    @GetMapping("/agregar")
-    public String mostrarFormularioAgregarCuartel(Model model) {
-        model.addAttribute("nuevoCuartel", new CuartelRequestDTO());
-        model.addAttribute("targetAction", "/api/cuartel/agregar");
-        return "Gestion/Agregar/agregarCuartel";
-    }
-
-    @PostMapping("/agregar")
-    public String agregarCuartel(@ModelAttribute("nuevoCuartel") CuartelRequestDTO cuartelDTO,
-            RedirectAttributes redirectAttributes) {
+    @PutMapping("/{id}")
+    public ResponseEntity<CuartelResponseDTO> editarCuartel(
+            @PathVariable Long id,
+            @Valid @RequestBody CuartelRequestDTO dto) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        cuartelService.guardarCuartel(usuario.getId(), cuartelDTO);
-        redirectAttributes.addFlashAttribute("mensaje", "Cuartel militar registrado con éxito.");
-        return "redirect:/api/cuartel/consultar";
+        return ResponseEntity.ok(cuartelService.editarCuartel(usuario.getId(), id, dto));
     }
 
-    // ==========================================
-    // EDITAR
-    // ==========================================
-
-    @GetMapping("/editar")
-    public String mostrarFormularioEditarCuartel(@RequestParam(value = "id", required = false) Long id, Model model) {
-        CuartelResponseDTO dto = new CuartelResponseDTO();
-        if (id != null) {
-            UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-            dto = cuartelService.obtenerCuartelPorId(usuario.getId(), id);
-        }
-        model.addAttribute("cuartelDto", dto);
-        model.addAttribute("targetAction", "/api/cuartel/editar");
-        return "Gestion/Editar/editarCuartel";
-    }
-
-    @PostMapping("/editar")
-    public String editarCuartel(
-            @RequestParam("id") Long id,
-            @RequestParam("nombreCuartel") String nombreCuartel,
-            @RequestParam("ubicacion") String ubicacion,
-            RedirectAttributes ra) {
+    @DeleteMapping("/{id}")
+    public ResponseEntity<CuartelResponseDTO> eliminarCuartel(@PathVariable Long id) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        CuartelRequestDTO dto = new CuartelRequestDTO(nombreCuartel, ubicacion);
-        cuartelService.editarCuartel(usuario.getId(), id, dto);
-        ra.addFlashAttribute("mensaje", "Cuartel actualizado con éxito.");
-        return "redirect:/api/cuartel/consultar";
+        return ResponseEntity.ok(cuartelService.eliminarCuartel(usuario.getId(), id));
     }
 
-    // ==========================================
-    // ELIMINAR
-    // ==========================================
-
-    @GetMapping("/eliminar")
-    public String mostrarFormularioEliminarCuartel(@RequestParam(value = "id", required = false) Long id, Model model) {
-        String detalle = null;
-        if (id != null) {
-            UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-            CuartelResponseDTO c = cuartelService.obtenerCuartelPorId(usuario.getId(), id);
-            detalle = "Cuartel: " + c.nombreCuartel() + " (ID: #" + c.id() + ")";
-        }
-        model.addAttribute("id", id);
-        model.addAttribute("detalleElemento", detalle);
-        model.addAttribute("targetAction", "/api/cuartel/eliminar");
-        return "Gestion/Eliminar/eliminarCuartel";
-    }
-
-    @PostMapping("/eliminar")
-    public String eliminarCuartel(@RequestParam("id") Long id, RedirectAttributes ra) {
+    @PatchMapping("/{id}/reactivar")
+    public ResponseEntity<CuartelResponseDTO> reactivarCuartel(@PathVariable Long id) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        cuartelService.eliminarCuartel(usuario.getId(), id);
-        ra.addFlashAttribute("mensaje", "Cuartel con ID " + id + " dado de baja con éxito (Baja lógica).");
-        return "redirect:/api/cuartel/consultar";
+        return ResponseEntity.ok(cuartelService.reactivarCuartel(usuario.getId(), id));
     }
 }

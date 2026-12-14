@@ -32,11 +32,7 @@
             <!-- 3. Formulario -->
             <form th:action="@{${targetAction}}" th:object="${usuarioDto}" method="post">
 
-                <div class="seccion-input">
-                    <label class="etiqueta-form">Identificador (ID)</label>
-                    <input type="number" th:field="*{id}" class="input-estilizado" 
-                           placeholder="Ej: 1" required th:readonly="${usuarioDto.id != null}">
-                </div>
+                <input type="hidden" th:field="*{id}">
 
                 <div class="row">
                     <div class="col-md-6">

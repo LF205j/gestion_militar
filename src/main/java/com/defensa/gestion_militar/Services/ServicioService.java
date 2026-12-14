@@ -61,6 +61,13 @@ public class ServicioService {
                 .collect(Collectors.toList());
     }
 
+    public List<ServiciosResponseDTO> listarServiciosActivos() {
+        return repo_serv.findAll().stream()
+                .filter(s -> !Boolean.FALSE.equals(s.getEstado()))
+                .map(serviciosMapper::toDTO)
+                .collect(Collectors.toList());
+    }
+
     public Page<ServiciosResponseDTO> listarServiciosPaginados(Boolean estado, int page, int size, String sortBy,
             String sortDir) {
         String campo = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
@@ -72,10 +79,10 @@ public class ServicioService {
         Sort sort = "desc".equalsIgnoreCase(sortDir) ? Sort.by(campo).descending() : Sort.by(campo).ascending();
         Pageable pageable = PageRequest.of(Math.max(0, page), size > 0 ? size : 10, sort);
 
-        // Regla de Negocio: Los soldados solo pueden ver SUS Servicios Asignados
+        // Regla de Negocio: Personal de nivel básico sin permiso de modificación solo
+        // ve sus Servicios asignados
         UsuarioEntity ejecutor = obtenerUsuarioLogueado();
-        if (ejecutor != null && ejecutor.getRol() != null
-                && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+        if (ejecutor != null && !ejecutor.tieneAlcanceGlobal(Recurso.SERVICIO)) {
             List<RealizaServicioEntity> asignaciones = repo_realizarServicio.findByUsuarioId(ejecutor.getId());
             List<ServiciosEntity> serviciosAsignados = asignaciones.stream()
                     .map(RealizaServicioEntity::getServicio)
@@ -130,12 +137,12 @@ public class ServicioService {
             throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para consultar servicios militares.");
         }
 
-        if (ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+        if (!ejecutor.tieneAlcanceGlobal(Recurso.SERVICIO)) {
             boolean asignado = repo_realizarServicio.findByUsuarioId(ejecutor.getId()).stream()
                     .anyMatch(r -> r.getServicio() != null && r.getServicio().getId().equals(idServicio));
             if (!asignado) {
                 throw new AccesoDenegadoException(
-                        "Acceso restringido: Como soldado solo puedes consultar tus propios servicios asignados.");
+                        "Acceso restringido: Solo puedes consultar tus propios servicios asignados.");
             }
         }
 

@@ -31,8 +31,7 @@ public class JwtService {
     public String generarToken(UsuarioEntity usuario) {
         Map<String, Object> extraClaims = new HashMap<>();
         extraClaims.put("id", usuario.getId());
-        String rol = (usuario.getRol() != null) ? usuario.getRol().getNombre() : "ROLE_SOLDADO";
-        extraClaims.put("rol", rol);
+        extraClaims.put("rol", usuario.getNombreRol());
         extraClaims.put("nombre", usuario.getNombre() + " " + usuario.getApellido());
 
         return Jwts.builder()

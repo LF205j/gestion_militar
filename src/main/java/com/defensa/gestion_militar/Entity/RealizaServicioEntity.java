@@ -10,7 +10,7 @@ import java.time.LocalDate;
 @Table(name = "realiza_servicio")
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class RealizaServicioEntity extends Identificable { // <--- Ahora hereda el 'codigo'
+public class RealizaServicioEntity extends Identificable {
 
     @ManyToOne
     @JoinColumn(name = "id_usuario")
@@ -27,5 +27,5 @@ public class RealizaServicioEntity extends Identificable { // <--- Ahora hereda 
     private String observaciones;
 
     @Column(name = "realizado", nullable = false)
-    private boolean realizado = false; // Por defecto false
+    private boolean realizado = false;
 }

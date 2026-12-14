@@ -371,7 +371,7 @@ body {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
-/* Opcional: Un overlay de camuflaje muy sutil */
+/* Overlay sutil de textura de fondo */
 body::before {
     content: "";
     position: fixed;
@@ -431,7 +431,7 @@ body::before {
     background-size: 18px;
 }
 
-/* Esto arregla que las opciones se vean al hacer click */
+/* Estilo de opciones desplegables */
 .select-tactico option {
     background-color: #2c3e50; /* Fondo de la lista desplegable */
     color: #ecf0f1;

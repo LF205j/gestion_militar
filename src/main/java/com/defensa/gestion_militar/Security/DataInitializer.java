@@ -1,33 +1,26 @@
 package com.defensa.gestion_militar.Security;
 
-import com.defensa.gestion_militar.Entity.PermisoEntity;
-import com.defensa.gestion_militar.Entity.RolEntity;
-import com.defensa.gestion_militar.Entity.UsuarioEntity;
-import com.defensa.gestion_militar.Entity.RealizaServicioEntity;
-import com.defensa.gestion_militar.Entity.CuartelEntity;
-import com.defensa.gestion_militar.Entity.CompaniaEntity;
-import com.defensa.gestion_militar.Entity.CuerpoEntity;
-import com.defensa.gestion_militar.Entity.ServiciosEntity;
+import com.defensa.gestion_militar.Entity.*;
 import com.defensa.gestion_militar.Enum.Accion;
+import com.defensa.gestion_militar.Enum.NivelJerarquia;
 import com.defensa.gestion_militar.Enum.Recurso;
-import com.defensa.gestion_militar.Repositorios.Repo_Companias;
-import com.defensa.gestion_militar.Repositorios.Repo_Cuerpos;
-import com.defensa.gestion_militar.Repositorios.Repo_Cuarteles;
-import com.defensa.gestion_militar.Repositorios.Repo_Permisos;
-import com.defensa.gestion_militar.Repositorios.Repo_RealizarServicio;
-import com.defensa.gestion_militar.Repositorios.Repo_Roles;
-import com.defensa.gestion_militar.Repositorios.Repo_Servicios;
-import com.defensa.gestion_militar.Repositorios.Repo_Usuarios;
+import com.defensa.gestion_militar.Repositorios.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.*;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
+
+    private static final Logger logger = LoggerFactory.getLogger(DataInitializer.class);
 
     @Autowired
     private Repo_Permisos repoPermisos;
@@ -56,15 +49,22 @@ public class DataInitializer implements CommandLineRunner {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Value("${app.security.default-user-password:12345}")
+    private String defaultUserPassword;
+
+    private String clavePermiso(Recurso recurso, Accion accion) {
+        return recurso.name() + "_" + accion.name();
+    }
+
     @Override
     @Transactional
-    public void run(String... args) throws Exception {
-        // 1. Crear los 20 permisos atómicos si no existen (Recurso x Accion)
+    public void run(String... args) {
+        // 1. Crear los permisos atómicos (Recurso x Accion) si no existen
         Map<String, PermisoEntity> mapaPermisos = new HashMap<>();
 
         for (Recurso recurso : Recurso.values()) {
             for (Accion accion : Accion.values()) {
-                String nombrePermiso = recurso.name() + "_" + accion.name();
+                String nombrePermiso = clavePermiso(recurso, accion);
                 PermisoEntity permiso = repoPermisos.findByRecursoAndAccion(recurso, accion)
                         .orElseGet(() -> {
                             PermisoEntity nuevo = PermisoEntity.builder()
@@ -78,65 +78,77 @@ public class DataInitializer implements CommandLineRunner {
             }
         }
 
-        // 2. Crear los 3 Roles con sus jerarquías y permisos asociados
-        // ------------------------------------------------------------------
-        // ROLE_OFICIAL (Jerarquía 3): Acceso Total a todos los recursos
+        // 2. Crear los roles protegidos del sistema con sus jerarquías y permisos
         RolEntity rolOficial = repoRoles.findByNombre("ROLE_OFICIAL").orElseGet(() -> {
             RolEntity nuevo = RolEntity.builder()
                     .nombre("ROLE_OFICIAL")
-                    .nivelJerarquia(3)
+                    .nivelJerarquia(NivelJerarquia.COMANDO.getNivel())
+                    .esSistema(true)
                     .permisos(new HashSet<>(mapaPermisos.values()))
                     .build();
             return repoRoles.save(nuevo);
         });
-        // Garantizar que ROLE_OFICIAL siempre tenga todos los permisos (incluyendo nuevos)
         rolOficial.setPermisos(new HashSet<>(mapaPermisos.values()));
-        rolOficial.setNivelJerarquia(3);
+        rolOficial.setNivelJerarquia(NivelJerarquia.COMANDO.getNivel());
+        rolOficial.setEsSistema(true);
         rolOficial.setEstado(true);
         rolOficial = repoRoles.save(rolOficial);
 
-        // ROLE_SUBOFICIAL (Jerarquía 2): Gestión operativa y consultas
         RolEntity rolSuboficial = repoRoles.findByNombre("ROLE_SUBOFICIAL").orElseGet(() -> {
             Set<PermisoEntity> permisosSub = new HashSet<>();
-            // Consultas en todos los recursos
             for (Recurso r : Recurso.values()) {
-                permisosSub.add(mapaPermisos.get(r.name() + "_CONSULTAR"));
+                permisosSub.add(mapaPermisos.get(clavePermiso(r, Accion.CONSULTAR)));
             }
-            // Gestión de servicios y asignaciones
-            permisosSub.add(mapaPermisos.get("SERVICIO_CREAR"));
-            permisosSub.add(mapaPermisos.get("SERVICIO_MODIFICAR"));
-            permisosSub.add(mapaPermisos.get("SERVICIO_BORRAR"));
-            permisosSub.add(mapaPermisos.get("CUARTEL_MODIFICAR"));
-            permisosSub.add(mapaPermisos.get("COMPANIA_MODIFICAR"));
-            permisosSub.add(mapaPermisos.get("CUERPO_MODIFICAR"));
-            // Gestión de usuarios (la regla de jerarquía en el servicio impedirá tocar oficiales)
-            permisosSub.add(mapaPermisos.get("USUARIO_CREAR"));
-            permisosSub.add(mapaPermisos.get("USUARIO_MODIFICAR"));
-            permisosSub.add(mapaPermisos.get("USUARIO_BORRAR"));
+            permisosSub.add(mapaPermisos.get(clavePermiso(Recurso.SERVICIO, Accion.CREAR)));
+            permisosSub.add(mapaPermisos.get(clavePermiso(Recurso.SERVICIO, Accion.MODIFICAR)));
+            permisosSub.add(mapaPermisos.get(clavePermiso(Recurso.SERVICIO, Accion.BORRAR)));
+            permisosSub.add(mapaPermisos.get(clavePermiso(Recurso.CUARTEL, Accion.MODIFICAR)));
+            permisosSub.add(mapaPermisos.get(clavePermiso(Recurso.COMPANIA, Accion.MODIFICAR)));
+            permisosSub.add(mapaPermisos.get(clavePermiso(Recurso.CUERPO, Accion.MODIFICAR)));
+            permisosSub.add(mapaPermisos.get(clavePermiso(Recurso.USUARIO, Accion.CREAR)));
+            permisosSub.add(mapaPermisos.get(clavePermiso(Recurso.USUARIO, Accion.MODIFICAR)));
+            permisosSub.add(mapaPermisos.get(clavePermiso(Recurso.USUARIO, Accion.BORRAR)));
 
             RolEntity nuevo = RolEntity.builder()
                     .nombre("ROLE_SUBOFICIAL")
-                    .nivelJerarquia(2)
+                    .nivelJerarquia(NivelJerarquia.OPERATIVO.getNivel())
+                    .esSistema(true)
                     .permisos(permisosSub)
                     .build();
             return repoRoles.save(nuevo);
         });
+        if (!rolSuboficial.esRolSistema()) {
+            rolSuboficial.setEsSistema(true);
+            rolSuboficial = repoRoles.save(rolSuboficial);
+        }
 
-        // ROLE_SOLDADO (Jerarquía 1): Consultas básicas
         RolEntity rolSoldado = repoRoles.findByNombre("ROLE_SOLDADO").orElseGet(() -> {
             Set<PermisoEntity> permisosSoldado = new HashSet<>();
-            permisosSoldado.add(mapaPermisos.get("CUARTEL_CONSULTAR"));
-            permisosSoldado.add(mapaPermisos.get("CUERPO_CONSULTAR"));
-            permisosSoldado.add(mapaPermisos.get("COMPANIA_CONSULTAR"));
-            permisosSoldado.add(mapaPermisos.get("SERVICIO_CONSULTAR"));
+            permisosSoldado.add(mapaPermisos.get(clavePermiso(Recurso.CUARTEL, Accion.CONSULTAR)));
+            permisosSoldado.add(mapaPermisos.get(clavePermiso(Recurso.CUERPO, Accion.CONSULTAR)));
+            permisosSoldado.add(mapaPermisos.get(clavePermiso(Recurso.COMPANIA, Accion.CONSULTAR)));
+            permisosSoldado.add(mapaPermisos.get(clavePermiso(Recurso.SERVICIO, Accion.CONSULTAR)));
 
             RolEntity nuevo = RolEntity.builder()
                     .nombre("ROLE_SOLDADO")
-                    .nivelJerarquia(1)
+                    .nivelJerarquia(NivelJerarquia.BASICO.getNivel())
+                    .esSistema(true)
                     .permisos(permisosSoldado)
                     .build();
             return repoRoles.save(nuevo);
         });
+        if (!rolSoldado.esRolSistema()) {
+            rolSoldado.setEsSistema(true);
+            rolSoldado = repoRoles.save(rolSoldado);
+        }
+
+        // Normalizar roles personalizados existentes cuyo campo esSistema sea null
+        repoRoles.findAll().stream()
+                .filter(r -> r.getEsSistema() == null)
+                .forEach(r -> {
+                    r.setEsSistema(false);
+                    repoRoles.save(r);
+                });
 
         // 2.1 Garantizar existencia de recursos base en la BD para asignación
         CuartelEntity cuartelBase = repoCuarteles.findAll().stream().findFirst().orElseGet(() -> {
@@ -162,86 +174,54 @@ public class DataInitializer implements CommandLineRunner {
         });
 
         ServiciosEntity servicioOficial = repoServicios.findAll().stream()
-                .filter(s -> s.getRango() != null && s.getRango().equals(3))
+                .filter(s -> s.getRango() != null && s.getRango().equals(NivelJerarquia.COMANDO.getNivel()))
                 .findFirst()
                 .orElseGet(() -> {
                     ServiciosEntity serv = new ServiciosEntity();
                     serv.setNombre_servicio("Comando y Dirección Operativa");
                     serv.setDescripcion_servicio("Planificación estratégica de misiones y mando táctico");
-                    serv.setRango(3);
+                    serv.setRango(NivelJerarquia.COMANDO.getNivel());
                     serv.setEstado(true);
                     return repoServicios.save(serv);
                 });
 
         ServiciosEntity servicioSuboficial = repoServicios.findAll().stream()
-                .filter(s -> s.getRango() != null && s.getRango().equals(2))
+                .filter(s -> s.getRango() != null && s.getRango().equals(NivelJerarquia.OPERATIVO.getNivel()))
                 .findFirst()
                 .orElseGet(() -> {
                     ServiciosEntity serv = new ServiciosEntity();
                     serv.setNombre_servicio("Supervisión y Logística");
                     serv.setDescripcion_servicio("Mantenimiento operativo y control de destacamento");
-                    serv.setRango(2);
+                    serv.setRango(NivelJerarquia.OPERATIVO.getNivel());
                     serv.setEstado(true);
                     return repoServicios.save(serv);
                 });
 
         ServiciosEntity servicioSoldado = repoServicios.findAll().stream()
-                .filter(s -> s.getRango() == null || s.getRango().equals(1))
+                .filter(s -> s.getRango() == null || s.getRango().equals(NivelJerarquia.BASICO.getNivel()))
                 .findFirst()
                 .orElseGet(() -> {
                     ServiciosEntity serv = new ServiciosEntity();
                     serv.setNombre_servicio("Guardia de Prevención");
                     serv.setDescripcion_servicio("Vigilancia perimetral y seguridad de instalaciones");
-                    serv.setRango(1);
+                    serv.setRango(NivelJerarquia.BASICO.getNivel());
                     serv.setEstado(true);
                     return repoServicios.save(serv);
                 });
 
-        // 3. Asegurar Usuario Administrador/Oficial inicial con recursos y permisos
-        UsuarioEntity admin = repoUsuarios.findByEmail("admin@defensa.gob.ar").orElseGet(() -> {
-            UsuarioEntity nuevo = new UsuarioEntity();
-            nuevo.setNombre("Administrador");
-            nuevo.setApellido("General");
-            nuevo.setEmail("admin@defensa.gob.ar");
-            return nuevo;
-        });
-        admin.setContrasenia(passwordEncoder.encode("12345"));
-        admin.setRol(rolOficial);
-        admin.setEstado(true);
-        if (admin.getCuartel() == null) {
-            admin.setCuartel(cuartelBase);
-        }
-        if (admin.getCompania() == null) {
-            admin.setCompania(companiaBase);
-        }
-        if (admin.getCuerpo() == null) {
-            admin.setCuerpo(cuerpoBase);
-        }
-        admin = repoUsuarios.save(admin);
+        // 3. Asegurar usuarios semilla iniciales sin sobrescribir contraseñas ya modificadas
+        UsuarioEntity admin = asegurarUsuarioInicial(
+                "admin@defensa.gob.ar", "Administrador", "General",
+                rolOficial, cuartelBase, companiaBase, cuerpoBase);
+        asegurarServicioInicial(admin, servicioOficial, "Comando General y Supervisión Estratégica");
 
-        if (repoRealizarServicio.findByUsuarioId(admin.getId()).isEmpty()) {
-            RealizaServicioEntity rs = new RealizaServicioEntity();
-            rs.setUsuario(admin);
-            rs.setServicio(servicioOficial);
-            rs.setFechaRealizacion(java.time.LocalDate.now());
-            rs.setObservaciones("Comando General y Supervisión Estratégica");
-            rs.setRealizado(true);
-            repoRealizarServicio.save(rs);
-        }
-        System.out.println(">>> [DataInitializer] Usuario admin listo y con recursos: admin@defensa.gob.ar / 12345");
-
-        // 3.1 Asignar recursos y permisos a todos los usuarios con rol Oficial existentes
+        // 3.1 Garantizar recursos base a usuarios de nivel Comando sin destino
         List<UsuarioEntity> oficiales = repoUsuarios.findAll().stream()
-                .filter(u -> u.getRol() != null && ("ROLE_OFICIAL".equals(u.getRol().getNombre())
-                        || (u.getRol().getNivelJerarquia() != null && u.getRol().getNivelJerarquia() >= 3)))
+                .filter(u -> u.getNivelJerarquia() >= NivelJerarquia.COMANDO.getNivel())
                 .toList();
 
         for (UsuarioEntity ofi : oficiales) {
             boolean modificado = false;
-            if (ofi.getRol() == null || ofi.getRol().getPermisos() == null || ofi.getRol().getPermisos().size() < mapaPermisos.size()) {
-                ofi.setRol(rolOficial);
-                modificado = true;
-            }
             if (ofi.getCuartel() == null) {
                 ofi.setCuartel(cuartelBase);
                 modificado = true;
@@ -257,94 +237,81 @@ public class DataInitializer implements CommandLineRunner {
             if (modificado) {
                 repoUsuarios.save(ofi);
             }
-            if (repoRealizarServicio.findByUsuarioId(ofi.getId()).isEmpty()) {
-                RealizaServicioEntity rs = new RealizaServicioEntity();
-                rs.setUsuario(ofi);
-                rs.setServicio(servicioOficial);
-                rs.setFechaRealizacion(java.time.LocalDate.now());
-                rs.setObservaciones("Comando General y Supervisión Estratégica");
-                rs.setRealizado(true);
-                repoRealizarServicio.save(rs);
-            }
+            asegurarServicioInicial(ofi, servicioOficial, "Comando General y Supervisión Estratégica");
         }
 
-        // 4. Asegurar Usuario Suboficial de prueba (Nivel 2)
-        UsuarioEntity suboficial = repoUsuarios.findByEmail("suboficial@defensa.gob.ar").orElseGet(() -> {
-            UsuarioEntity nuevo = new UsuarioEntity();
-            nuevo.setNombre("Sargento");
-            nuevo.setApellido("Ramírez");
-            nuevo.setEmail("suboficial@defensa.gob.ar");
-            return nuevo;
-        });
-        suboficial.setContrasenia(passwordEncoder.encode("12345"));
-        suboficial.setRol(rolSuboficial);
-        suboficial.setEstado(true);
-        if (suboficial.getCuartel() == null) {
-            suboficial.setCuartel(cuartelBase);
-        }
-        if (suboficial.getCompania() == null) {
-            suboficial.setCompania(companiaBase);
-        }
-        if (suboficial.getCuerpo() == null) {
-            suboficial.setCuerpo(cuerpoBase);
-        }
-        suboficial = repoUsuarios.save(suboficial);
+        // 4. Asegurar Usuario Suboficial inicial (Nivel 2)
+        UsuarioEntity suboficial = asegurarUsuarioInicial(
+                "suboficial@defensa.gob.ar", "Sargento", "Ramírez",
+                rolSuboficial, cuartelBase, companiaBase, cuerpoBase);
+        asegurarServicioInicial(suboficial, servicioSuboficial, "Supervisión técnica y mantenimiento operativo");
 
-        if (repoRealizarServicio.findByUsuarioId(suboficial.getId()).isEmpty()) {
-            RealizaServicioEntity rs = new RealizaServicioEntity();
-            rs.setUsuario(suboficial);
-            rs.setServicio(servicioSuboficial);
-            rs.setFechaRealizacion(java.time.LocalDate.now());
-            rs.setObservaciones("Supervisión técnica y mantenimiento operativo");
-            rs.setRealizado(true);
-            repoRealizarServicio.save(rs);
-        }
-        System.out.println(">>> [DataInitializer] Usuario Suboficial listo: suboficial@defensa.gob.ar / 12345");
+        // 5. Asegurar Usuario Soldado inicial (Nivel 1)
+        UsuarioEntity soldado = asegurarUsuarioInicial(
+                "soldado@defensa.gob.ar", "Soldado", "López",
+                rolSoldado, cuartelBase, companiaBase, cuerpoBase);
+        asegurarServicioInicial(soldado, servicioSoldado, "Servicio regular asignado");
 
-        // 5. Asegurar Usuario Soldado de prueba (Nivel 1)
-        UsuarioEntity soldado = repoUsuarios.findByEmail("soldado@defensa.gob.ar").orElseGet(() -> {
-            UsuarioEntity nuevo = new UsuarioEntity();
-            nuevo.setNombre("Soldado");
-            nuevo.setApellido("López");
-            nuevo.setEmail("soldado@defensa.gob.ar");
-            return nuevo;
-        });
-        soldado.setContrasenia(passwordEncoder.encode("12345"));
-        soldado.setRol(rolSoldado);
-        soldado.setEstado(true);
-        if (soldado.getCuartel() == null) {
-            soldado.setCuartel(cuartelBase);
-        }
-        if (soldado.getCompania() == null) {
-            soldado.setCompania(companiaBase);
-        }
-        if (soldado.getCuerpo() == null) {
-            soldado.setCuerpo(cuerpoBase);
-        }
-        soldado = repoUsuarios.save(soldado);
-
-        // Asegurar asignación de servicio al soldado de prueba si aún no tiene
-        if (repoRealizarServicio.findByUsuarioId(soldado.getId()).isEmpty()) {
-            RealizaServicioEntity rs = new RealizaServicioEntity();
-            rs.setUsuario(soldado);
-            rs.setServicio(servicioSoldado);
-            rs.setFechaRealizacion(java.time.LocalDate.now());
-            rs.setObservaciones("Servicio regular asignado para soldado de prueba");
-            rs.setRealizado(true);
-            repoRealizarServicio.save(rs);
-        }
-        System.out.println(">>> [DataInitializer] Usuario Soldado listo: soldado@defensa.gob.ar / 12345");
-
-        // 6. Asignar rol por defecto a usuarios existentes huérfanos (id_rol == null)
-        List<UsuarioEntity> usuariosSinRol = repoUsuarios.findAll().stream()
+        // 6. Asignar rol base a usuarios huérfanos sin rol (id_rol == null)
+        final RolEntity rolPorDefecto = rolSoldado;
+        repoUsuarios.findAll().stream()
                 .filter(u -> u.getRol() == null)
-                .toList();
+                .forEach(u -> {
+                    u.setRol(rolPorDefecto);
+                    repoUsuarios.save(u);
+                });
 
-        for (UsuarioEntity u : usuariosSinRol) {
-            u.setRol(rolSoldado);
-            repoUsuarios.save(u);
+        logger.info("Inicialización de permisos ({}), roles del sistema y datos semilla completada.", mapaPermisos.size());
+
+    }
+
+    private UsuarioEntity asegurarUsuarioInicial(
+            String email,
+            String nombre,
+            String apellido,
+            RolEntity rol,
+            CuartelEntity cuartel,
+            CompaniaEntity compania,
+            CuerpoEntity cuerpo) {
+        UsuarioEntity usuario = repoUsuarios.findByEmail(email).orElseGet(() -> {
+            UsuarioEntity nuevo = new UsuarioEntity();
+            nuevo.setNombre(nombre);
+            nuevo.setApellido(apellido);
+            nuevo.setEmail(email);
+            nuevo.setContrasenia(passwordEncoder.encode(defaultUserPassword));
+            return nuevo;
+        });
+
+        if (usuario.getContrasenia() == null || usuario.getContrasenia().isBlank()) {
+            usuario.setContrasenia(passwordEncoder.encode(defaultUserPassword));
         }
+        if (usuario.getRol() == null) {
+            usuario.setRol(rol);
+        }
+        if (usuario.getEstado() == null) {
+            usuario.setEstado(true);
+        }
+        if (usuario.getCuartel() == null) {
+            usuario.setCuartel(cuartel);
+        }
+        if (usuario.getCompania() == null) {
+            usuario.setCompania(compania);
+        }
+        if (usuario.getCuerpo() == null) {
+            usuario.setCuerpo(cuerpo);
+        }
+        return repoUsuarios.save(usuario);
+    }
 
-        System.out.println(">>> [DataInitializer] Inicialización de Permisos, Roles y Usuarios completada.");
+    private void asegurarServicioInicial(UsuarioEntity usuario, ServiciosEntity servicio, String observaciones) {
+        if (repoRealizarServicio.findByUsuarioId(usuario.getId()).isEmpty()) {
+            RealizaServicioEntity rs = new RealizaServicioEntity();
+            rs.setUsuario(usuario);
+            rs.setServicio(servicio);
+            rs.setFechaRealizacion(LocalDate.now());
+            rs.setObservaciones(observaciones);
+            rs.setRealizado(true);
+            repoRealizarServicio.save(rs);
+        }
     }
 }

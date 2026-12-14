@@ -1,6 +1,7 @@
 package com.defensa.gestion_militar.Entity;
 
 import com.defensa.gestion_militar.Enum.Accion;
+import com.defensa.gestion_militar.Enum.NivelJerarquia;
 import com.defensa.gestion_militar.Enum.Recurso;
 import jakarta.persistence.*;
 import lombok.*;
@@ -49,5 +50,20 @@ public class UsuarioEntity extends Identificable {
 
     public boolean tienePermiso(Recurso recurso, Accion accion) {
         return this.rol != null && this.rol.tienePermiso(recurso, accion);
+    }
+
+    public String getNombreRol() {
+        return (this.rol != null && this.rol.getNombre() != null) ? this.rol.getNombre() : "SIN_ROL";
+    }
+
+    public int getNivelJerarquia() {
+        return (this.rol != null && this.rol.getNivelJerarquia() != null)
+                ? this.rol.getNivelJerarquia()
+                : NivelJerarquia.BASICO.getNivel();
+    }
+
+    public boolean tieneAlcanceGlobal(Recurso recurso) {
+        return this.getNivelJerarquia() > NivelJerarquia.BASICO.getNivel()
+                || this.tienePermiso(recurso, Accion.MODIFICAR);
     }
 }

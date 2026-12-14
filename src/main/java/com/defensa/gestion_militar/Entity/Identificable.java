@@ -4,12 +4,12 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 @Data
-@MappedSuperclass // Esta anotación es clave en Spring Boot
+@MappedSuperclass
 public abstract class Identificable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name="id")
-    private Long id; // Usamos Long por convención de Spring
+    private Long id;
 
     @Column(name = "estado", nullable = false, columnDefinition = "boolean default true")
     private Boolean estado = true;

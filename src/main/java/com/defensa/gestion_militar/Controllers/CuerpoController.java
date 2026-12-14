@@ -5,14 +5,15 @@ import com.defensa.gestion_militar.DTOs.Response.CuerpoResponseDTO;
 import com.defensa.gestion_militar.Entity.UsuarioEntity;
 import com.defensa.gestion_militar.Services.CuerpoService;
 import com.defensa.gestion_militar.Services.UsuariosService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
+import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-@Controller
-@RequestMapping("/api/cuerpo")
+@RestController
+@RequestMapping("/api/cuerpos")
 public class CuerpoController {
 
     @Autowired
@@ -21,108 +22,46 @@ public class CuerpoController {
     @Autowired
     private UsuariosService usuariosService;
 
-    // ==========================================
-    // CONSULTAS
-    // ==========================================
-
-    @GetMapping("/consultar")
-    public String consultarCuerpos() {
-        // Esqueleto HTML (CSR): la tabla y paginación cargan JSON vía fetch('/api/v1/cuerpos')
-        return "Gestion/Consultar/consultarCuerpo";
+    @GetMapping
+    public ResponseEntity<Page<CuerpoResponseDTO>> listarCuerpos(
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "10") int size,
+            @RequestParam(value = "estado", required = false) Boolean estado,
+            @RequestParam(value = "sortBy", defaultValue = "id") String sortBy,
+            @RequestParam(value = "sortDir", defaultValue = "asc") String sortDir) {
+        return ResponseEntity.ok(cuerpoService.listarCuerposPaginados(estado, page, size, sortBy, sortDir));
     }
 
-    @PostMapping("/consultar")
-    public String obtenerCuerpoPorId(@RequestParam("id") Long id, Model model) {
+    @GetMapping("/{id}")
+    public ResponseEntity<CuerpoResponseDTO> obtenerCuerpoPorId(@PathVariable Long id) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        CuerpoResponseDTO cuerpoEncontrado = cuerpoService.obtenerCuerpoPorId(usuario.getId(), id);
-        model.addAttribute("cuerpo", cuerpoEncontrado);
-        model.addAttribute("cuerpos", cuerpoService.listarCuerposPaginados(null, 0, 10, "id", "asc"));
-        model.addAttribute("estado", null);
-        model.addAttribute("sortBy", "id");
-        model.addAttribute("sortDir", "asc");
-        model.addAttribute("urlBase", "/api/cuerpo/consultar");
-        return "Gestion/Consultar/consultarCuerpo";
+        return ResponseEntity.ok(cuerpoService.obtenerCuerpoPorId(usuario.getId(), id));
     }
 
-    @GetMapping("/reactivar")
-    public String reactivarCuerpo(@RequestParam("id") Long id, RedirectAttributes ra) {
+    @PostMapping
+    public ResponseEntity<CuerpoResponseDTO> crearCuerpo(@Valid @RequestBody CuerpoRequestDTO dto) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        cuerpoService.reactivarCuerpo(usuario.getId(), id);
-        ra.addFlashAttribute("mensaje", "Cuerpo militar con ID " + id + " reactivado con éxito (Alta lógica).");
-        return "redirect:/api/cuerpo/consultar";
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(cuerpoService.guardarCuerpo(usuario.getId(), dto));
     }
 
-    // ==========================================
-    // AGREGAR
-    // ==========================================
-
-    @GetMapping("/agregar")
-    public String mostrarFormularioAgregarCuerpo(Model model) {
-        model.addAttribute("nuevoCuerpo", new CuerpoRequestDTO());
-        model.addAttribute("targetAction", "/api/cuerpo/agregar");
-        return "Gestion/Agregar/agregarCuerpo";
-    }
-
-    @PostMapping("/agregar")
-    public String agregarCuerpo(@ModelAttribute("nuevoCuerpo") CuerpoRequestDTO cuerpoDTO,
-            RedirectAttributes redirectAttributes) {
+    @PutMapping("/{id}")
+    public ResponseEntity<CuerpoResponseDTO> editarCuerpo(
+            @PathVariable Long id,
+            @Valid @RequestBody CuerpoRequestDTO dto) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        cuerpoService.guardarCuerpo(usuario.getId(), cuerpoDTO);
-        redirectAttributes.addFlashAttribute("mensaje", "Cuerpo militar registrado con éxito.");
-        return "redirect:/api/cuerpo/consultar";
+        return ResponseEntity.ok(cuerpoService.editarCuerpo(usuario.getId(), id, dto));
     }
 
-    // ==========================================
-    // EDITAR
-    // ==========================================
-
-    @GetMapping("/editar")
-    public String mostrarFormularioEditarCuerpo(@RequestParam(value = "id", required = false) Long id, Model model) {
-        CuerpoResponseDTO dto = new CuerpoResponseDTO();
-        if (id != null) {
-            UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-            dto = cuerpoService.obtenerCuerpoPorId(usuario.getId(), id);
-        }
-        model.addAttribute("cuerpoDto", dto);
-        model.addAttribute("targetAction", "/api/cuerpo/editar");
-        return "Gestion/Editar/editarCuerpo";
-    }
-
-    @PostMapping("/editar")
-    public String editarCuerpo(
-            @RequestParam("id") Long id,
-            @RequestParam("denominacionCuerpo") String denominacionCuerpo,
-            RedirectAttributes ra) {
+    @DeleteMapping("/{id}")
+    public ResponseEntity<CuerpoResponseDTO> eliminarCuerpo(@PathVariable Long id) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        CuerpoRequestDTO dto = new CuerpoRequestDTO(denominacionCuerpo);
-        cuerpoService.editarCuerpo(usuario.getId(), id, dto);
-        ra.addFlashAttribute("mensaje", "Cuerpo actualizado con éxito.");
-        return "redirect:/api/cuerpo/consultar";
+        return ResponseEntity.ok(cuerpoService.eliminarCuerpo(usuario.getId(), id));
     }
 
-    // ==========================================
-    // ELIMINAR
-    // ==========================================
-
-    @GetMapping("/eliminar")
-    public String mostrarFormularioEliminarCuerpo(@RequestParam(value = "id", required = false) Long id, Model model) {
-        String detalle = null;
-        if (id != null) {
-            UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-            CuerpoResponseDTO c = cuerpoService.obtenerCuerpoPorId(usuario.getId(), id);
-            detalle = "Cuerpo: " + c.denominacionCuerpo() + " (ID: #" + c.id() + ")";
-        }
-        model.addAttribute("id", id);
-        model.addAttribute("detalleElemento", detalle);
-        model.addAttribute("targetAction", "/api/cuerpo/eliminar");
-        return "Gestion/Eliminar/eliminarCuerpo";
-    }
-
-    @PostMapping("/eliminar")
-    public String eliminarCuerpo(@RequestParam("id") Long id, RedirectAttributes ra) {
+    @PatchMapping("/{id}/reactivar")
+    public ResponseEntity<CuerpoResponseDTO> reactivarCuerpo(@PathVariable Long id) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        cuerpoService.eliminarCuerpo(usuario.getId(), id);
-        ra.addFlashAttribute("mensaje", "Cuerpo militar con ID " + id + " dado de baja con éxito (Baja lógica).");
-        return "redirect:/api/cuerpo/consultar";
+        return ResponseEntity.ok(cuerpoService.reactivarCuerpo(usuario.getId(), id));
     }
 }

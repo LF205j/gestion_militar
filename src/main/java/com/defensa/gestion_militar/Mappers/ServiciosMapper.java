@@ -12,8 +12,7 @@ public interface ServiciosMapper {
     @Mapping(source = "nombre_servicio", target = "nombreServicio")
     @Mapping(source = "descripcion_servicio", target = "descripcionServicio")
     @Mapping(source = "estado", target = "estado")
-    @Mapping(target = "descripcionRango", ignore = true) // El record ServiciosResponseDTO ya lo autocalcula en su
-                                                         // constructor
+    @Mapping(target = "descripcionRango", expression = "java(com.defensa.gestion_militar.Enum.NivelJerarquia.descripcionServicioPorNivel(servicio.getRango()))")
     ServiciosResponseDTO toDTO(ServiciosEntity servicio);
 
     @Mapping(source = "nombreServicio", target = "nombre_servicio")

@@ -41,36 +41,48 @@
                 <h5 class="mb-0 fw-bold text-dark" style="font-size: 1.05rem;">Filtrar Personal Asignado</h5>
             </div>
             <p class="text-muted small mb-4">
-                Complete el identificador (ID) de la unidad o servicio que desea consultar:
+                Seleccione la unidad o servicio que desea consultar:
             </p>
 
             <div class="filter-grid-asignacion">
                 <div class="filter-item-asignacion">
                     <label for="idCuartel">
-                        <i data-lucide="shield"></i> ID de Cuartel
+                        <i data-lucide="shield"></i> Cuartel
                     </label>
-                    <input type="number" id="idCuartel" name="idCuartel" placeholder="Ej: 1">
+                    <select id="idCuartel" name="idCuartel" class="form-select">
+                        <option value="">-- Todos / Ninguno --</option>
+                        <option th:each="c : ${cuartelesDisponibles}" th:value="${c.id}" th:text="${c.nombreCuartel}"></option>
+                    </select>
                 </div>
 
                 <div class="filter-item-asignacion">
                     <label for="idCompania">
-                        <i data-lucide="flag"></i> ID de Compañía
+                        <i data-lucide="flag"></i> Compañía
                     </label>
-                    <input type="number" id="idCompania" name="idCompania" placeholder="Ej: 1">
+                    <select id="idCompania" name="idCompania" class="form-select">
+                        <option value="">-- Todas / Ninguna --</option>
+                        <option th:each="c : ${companiasDisponibles}" th:value="${c.id}" th:text="${c.actividadPrincipal}"></option>
+                    </select>
                 </div>
 
                 <div class="filter-item-asignacion">
                     <label for="idCuerpo">
-                        <i data-lucide="award"></i> ID de Cuerpo
+                        <i data-lucide="award"></i> Cuerpo
                     </label>
-                    <input type="number" id="idCuerpo" name="idCuerpo" placeholder="Ej: 1">
+                    <select id="idCuerpo" name="idCuerpo" class="form-select">
+                        <option value="">-- Todos / Ninguno --</option>
+                        <option th:each="c : ${cuerposDisponibles}" th:value="${c.id}" th:text="${c.denominacionCuerpo}"></option>
+                    </select>
                 </div>
 
                 <div class="filter-item-asignacion">
                     <label for="idServicio">
-                        <i data-lucide="clipboard-list"></i> ID de Servicio
+                        <i data-lucide="clipboard-list"></i> Servicio
                     </label>
-                    <input type="number" id="idServicio" name="idServicio" placeholder="Ej: 1">
+                    <select id="idServicio" name="idServicio" class="form-select">
+                        <option value="">-- Todos / Ninguno --</option>
+                        <option th:each="s : ${serviciosDisponibles}" th:value="${s.id}" th:text="${s.nombreServicio}"></option>
+                    </select>
                 </div>
             </div>
 
@@ -83,7 +95,7 @@
         </form>
     </div>
 
-    <!-- 4. Tabla de Resultados (poblada por fetch('/api/v1/asignaciones?...') en JSON) -->
+    <!-- 4. Tabla de Resultados (poblada por fetch('/api/asignaciones?...') en JSON) -->
     <div id="resultados-asignacion-csr"></div>
 </main>
 
@@ -98,20 +110,25 @@
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const idCuartel = document.getElementById('idCuartel').value.trim();
-            const idCompania = document.getElementById('idCompania').value.trim();
-            const idCuerpo = document.getElementById('idCuerpo').value.trim();
-            const idServicio = document.getElementById('idServicio').value.trim();
+            const selCuartel = document.getElementById('idCuartel');
+            const selCompania = document.getElementById('idCompania');
+            const selCuerpo = document.getElementById('idCuerpo');
+            const selServicio = document.getElementById('idServicio');
+
+            const idCuartel = selCuartel.value.trim();
+            const idCompania = selCompania.value.trim();
+            const idCuerpo = selCuerpo.value.trim();
+            const idServicio = selServicio.value.trim();
 
             const query = new URLSearchParams();
             let criterio = '';
-            if (idCuartel) { query.set('idCuartel', idCuartel); criterio = `Cuartel ID: ${idCuartel}`; }
-            else if (idCompania) { query.set('idCompania', idCompania); criterio = `Compañía ID: ${idCompania}`; }
-            else if (idCuerpo) { query.set('idCuerpo', idCuerpo); criterio = `Cuerpo ID: ${idCuerpo}`; }
-            else if (idServicio) { query.set('idServicio', idServicio); criterio = `Servicio ID: ${idServicio}`; }
+            if (idCuartel) { query.set('idCuartel', idCuartel); criterio = `Cuartel: ${selCuartel.options[selCuartel.selectedIndex].text}`; }
+            else if (idCompania) { query.set('idCompania', idCompania); criterio = `Compañía: ${selCompania.options[selCompania.selectedIndex].text}`; }
+            else if (idCuerpo) { query.set('idCuerpo', idCuerpo); criterio = `Cuerpo: ${selCuerpo.options[selCuerpo.selectedIndex].text}`; }
+            else if (idServicio) { query.set('idServicio', idServicio); criterio = `Servicio: ${selServicio.options[selServicio.selectedIndex].text}`; }
 
             try {
-                const usuarios = await GestionCSR.apiFetch(`/api/v1/asignaciones?${query.toString()}`);
+                const usuarios = await GestionCSR.apiFetch(`/api/asignaciones?${query.toString()}`);
                 GestionCSR.mostrarAlerta(null, null);
 
                 const filas = usuarios.length === 0

@@ -56,6 +56,13 @@ public class CuerpoService {
                 .collect(Collectors.toList());
     }
 
+    public List<CuerpoResponseDTO> listarCuerposActivos() {
+        return repoCuerpos.findAll().stream()
+                .filter(c -> !Boolean.FALSE.equals(c.getEstado()))
+                .map(cuerpoMapper::toDTO)
+                .collect(Collectors.toList());
+    }
+
     public Page<CuerpoResponseDTO> listarCuerposPaginados(Boolean estado, int page, int size, String sortBy, String sortDir) {
         String campo = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
             case "denominacion", "denominacion_cuerpo", "denominacioncuerpo" -> "denominacion_cuerpo";
@@ -65,9 +72,9 @@ public class CuerpoService {
         Sort sort = "desc".equalsIgnoreCase(sortDir) ? Sort.by(campo).descending() : Sort.by(campo).ascending();
         Pageable pageable = PageRequest.of(Math.max(0, page), size > 0 ? size : 10, sort);
 
-        // Regla de Negocio: Los soldados solo pueden ver SU Cuerpo asignado
+        // Regla de Negocio: Personal de nivel básico sin permiso de modificación solo ve su Cuerpo asignado
         UsuarioEntity ejecutor = obtenerUsuarioLogueado();
-        if (ejecutor != null && ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+        if (ejecutor != null && !ejecutor.tieneAlcanceGlobal(Recurso.CUERPO)) {
             CuerpoEntity cuerpo = ejecutor.getCuerpo();
             if (cuerpo == null) {
                 return Page.empty(pageable);
@@ -95,9 +102,9 @@ public class CuerpoService {
             throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para consultar cuerpos militares.");
         }
 
-        if (ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+        if (!ejecutor.tieneAlcanceGlobal(Recurso.CUERPO)) {
             if (ejecutor.getCuerpo() == null || !ejecutor.getCuerpo().getId().equals(idCuerpo)) {
-                throw new AccesoDenegadoException("Acceso restringido: Como soldado solo puedes consultar tu propio cuerpo asignado.");
+                throw new AccesoDenegadoException("Acceso restringido: Solo puedes consultar tu propio cuerpo asignado.");
             }
         }
 

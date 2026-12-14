@@ -15,7 +15,7 @@
 <header th:replace="~{fragments/navbar :: navbar_militar}"></header>
 
 <main class="container py-5" style="max-width: 1050px;"
-      th:attr="data-solo-lectura=${#authorization.expression('hasRole(''SOLDADO'')')}">
+      th:attr="data-solo-lectura=${soloLectura}">
 
     <!-- 1. Encabezado Componentizado -->
     <div th:replace="~{fragments/encabezado :: encabezado_gestion(
@@ -28,13 +28,12 @@
     <!-- 2. Alertas del Sistema -->
     <div th:replace="~{fragments/alertas :: alertas_sistema}"></div>
 
-    <!-- Aviso contextual para Soldado -->
-    <div sec:authorize="hasRole('SOLDADO')" class="aviso-perfil-militar">
+    <div th:if="${alcanceRestringido}" class="aviso-perfil-militar">
         <i class="fa-solid fa-id-badge"></i>
         <div class="d-flex align-items-center flex-wrap gap-1">
-            <strong>Perfil Soldado:</strong>
+            <strong>Alcance restringido:</strong>
             <span>Visualizando exclusivamente su <strong>Cuartel Asignado</strong>.</span>
-            <span class="badge-tag-alcance"><i class="fa-solid fa-lock me-1"></i>Solo lectura</span>
+            <span th:if="${soloLectura}" class="badge-tag-alcance"><i class="fa-solid fa-lock me-1"></i>Solo lectura</span>
         </div>
     </div>
 
@@ -91,7 +90,7 @@
         </form>
     </div>
 
-    <!-- 4. Tabla Moderna SaaS (poblada por fetch('/api/v1/cuarteles') en JSON) -->
+    <!-- 4. Tabla Moderna SaaS (poblada por fetch('/api/cuarteles') en JSON) -->
     <div class="tarjeta-tabla-saas">
         <div class="table-responsive">
             <table class="tabla-moderna">
@@ -119,7 +118,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         const soloLectura = document.querySelector('main')?.dataset.soloLectura === 'true';
         GestionCSR.initTablaCrud({
-            apiEndpoint: '/api/v1/cuarteles',
+            apiEndpoint: '/api/cuarteles',
             colspan: 5,
             emptyMessage: 'No se encontraron cuarteles registrados con los criterios seleccionados.',
             renderRow: function (c) {

@@ -32,11 +32,7 @@
             <!-- 3. Formulario -->
             <form th:action="@{${targetAction}}" th:object="${servicioDto}" method="post">
 
-                <div class="seccion-input">
-                    <label class="etiqueta-form">Identificador (ID)</label>
-                    <input type="number" name="id" th:value="${servicioDto.id}" class="input-estilizado" 
-                           placeholder="Ej: 1" required th:readonly="${servicioDto.id != null}">
-                </div>
+                <input type="hidden" name="id" th:value="${servicioDto.id}">
 
                 <div class="seccion-input">
                     <label class="etiqueta-form">Nombre del Servicio</label>
@@ -53,9 +49,11 @@
                 <div class="seccion-input">
                     <label class="etiqueta-form">Rango / Nivel de Jerarquía</label>
                     <select name="rango" class="input-estilizado" required>
-                        <option value="1" th:selected="${servicioDto.rango == 1}">Nivel 1 - Soldado (Básico)</option>
-                        <option value="2" th:selected="${servicioDto.rango == 2}">Nivel 2 - Suboficial (Operativo)</option>
-                        <option value="3" th:selected="${servicioDto.rango == 3}">Nivel 3 - Oficial (Comando)</option>
+                        <option th:each="nivel : ${nivelesJerarquia}"
+                                th:value="${nivel.nivel}"
+                                th:text="${nivel.etiquetaCompleta}"
+                                th:selected="${servicioDto.rango == nivel.nivel}">
+                        </option>
                     </select>
                 </div>
 

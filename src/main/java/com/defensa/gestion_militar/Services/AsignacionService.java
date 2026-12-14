@@ -38,27 +38,10 @@ public class AsignacionService {
 
     private void validarJerarquiaAsignacion(UsuarioEntity ejecutor, UsuarioEntity usuarioDestino) {
         if (ejecutor.getRol() != null && usuarioDestino.getRol() != null) {
-            boolean esSuboficial = "ROLE_SUBOFICIAL".equalsIgnoreCase(ejecutor.getRol().getNombre())
-                    || (ejecutor.getRol().getNivelJerarquia() != null && ejecutor.getRol().getNivelJerarquia() == 2);
-            boolean esOficialDestino = "ROLE_OFICIAL".equalsIgnoreCase(usuarioDestino.getRol().getNombre())
-                    || (usuarioDestino.getRol().getNivelJerarquia() != null
-                            && usuarioDestino.getRol().getNivelJerarquia() >= 3);
-
-            if (esSuboficial && esOficialDestino) {
-                throw new AccesoDenegadoException(
-                        "Jerarquía insuficiente: Un suboficial no puede asignar ningún tipo de recurso a un Oficial.");
-            }
-
-            int nivelEjecutor = ejecutor.getRol().getNivelJerarquia() != null ? ejecutor.getRol().getNivelJerarquia()
-                    : 1;
-            int nivelDestino = usuarioDestino.getRol().getNivelJerarquia() != null
-                    ? usuarioDestino.getRol().getNivelJerarquia()
-                    : 1;
-
-            if (nivelEjecutor <= nivelDestino) {
+            if (ejecutor.getNivelJerarquia() <= usuarioDestino.getNivelJerarquia()) {
                 throw new AccesoDenegadoException(
                         "Jerarquía insuficiente: No puedes asignar recursos a personal de igual o mayor rango ("
-                                + usuarioDestino.getRol().getNombre() + ").");
+                                + usuarioDestino.getNombreRol() + ").");
             }
         }
     }
@@ -112,10 +95,6 @@ public class AsignacionService {
         return usuarioMapper.toDTO(repoUsuario.save(usuario));
     }
 
-    public UsuarioResponseDTO asignarCompaniaSuboficial(Long idEjecutor, Long idUser, Long idCompania) {
-        return AsignarCompania(idEjecutor, idUser, idCompania);
-    }
-
     public UsuarioResponseDTO AsignarCuerpo(Long idAdmin, Long idUsuario, Long idCuerpo) {
         UsuarioEntity ejecutor = repoUsuario.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Oficial ejecutor no encontrado"));
@@ -161,9 +140,7 @@ public class AsignacionService {
         ServiciosEntity servicio = repoServicio.findById(idServicio)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Servicio de destino no encontrado"));
 
-        int nivelUsuario = (usuario.getRol() != null && usuario.getRol().getNivelJerarquia() != null)
-                ? usuario.getRol().getNivelJerarquia()
-                : 1;
+        int nivelUsuario = usuario.getNivelJerarquia();
         Integer nivelServicio = servicio.getRango();
 
         if (nivelServicio != null && !nivelServicio.equals(nivelUsuario)) {
@@ -207,9 +184,7 @@ public class AsignacionService {
                 .orElseThrow(
                         () -> new RecursosNoEncontradoException("Servicio no encontrado con ID: " + dto.idServicio()));
 
-        int nivelUsuario = (usuario.getRol() != null && usuario.getRol().getNivelJerarquia() != null)
-                ? usuario.getRol().getNivelJerarquia()
-                : 1;
+        int nivelUsuario = usuario.getNivelJerarquia();
         Integer nivelServicio = servicio.getRango();
 
         if (nivelServicio != null && !nivelServicio.equals(nivelUsuario)) {

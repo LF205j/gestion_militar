@@ -33,15 +33,25 @@
             <form th:action="@{${targetAction != null ? targetAction : '/api/asignacion/asignar/cuerpo'}}" method="post">
 
                 <div class="seccion-input">
-                    <label class="etiqueta-form">ID del Personal Militar</label>
-                    <input type="number" name="usuarioId" class="input-estilizado" 
-                           placeholder="Ingrese el ID del militar..." required>
+                    <label class="etiqueta-form">Personal Militar</label>
+                    <select name="usuarioId" class="input-estilizado" required>
+                        <option value="">-- Seleccione un efectivo --</option>
+                        <option th:each="u : ${usuariosDisponibles}"
+                                th:value="${u.id}"
+                                th:text="${u.nombre + ' ' + u.apellido + ' (' + #strings.replace(u.tipoUsuario, 'ROLE_', '') + ')'}">
+                        </option>
+                    </select>
                 </div>
 
                 <div class="seccion-input">
-                    <label class="etiqueta-form">ID del Cuerpo Destino</label>
-                    <input type="number" name="idCuerpo" class="input-estilizado" 
-                           placeholder="Ingrese el ID del cuerpo militar..." required>
+                    <label class="etiqueta-form">Cuerpo Destino</label>
+                    <select name="idCuerpo" class="input-estilizado" required>
+                        <option value="">-- Seleccione un cuerpo militar --</option>
+                        <option th:each="c : ${cuerposDisponibles}"
+                                th:value="${c.id}"
+                                th:text="${c.denominacionCuerpo}">
+                        </option>
+                    </select>
                 </div>
 
                 <!-- 4. Botones Reutilizables -->

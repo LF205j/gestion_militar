@@ -47,9 +47,10 @@
                 <div class="seccion-input">
                     <label class="etiqueta-form">Rango / Nivel de Jerarquía Requerido</label>
                     <select name="rango" class="input-estilizado" required>
-                        <option value="1">Nivel 1 - Soldado (Básico)</option>
-                        <option value="2">Nivel 2 - Suboficial (Operativo)</option>
-                        <option value="3">Nivel 3 - Oficial (Comando)</option>
+                        <option th:each="nivel : ${nivelesJerarquia}"
+                                th:value="${nivel.nivel}"
+                                th:text="${nivel.etiquetaCompleta}">
+                        </option>
                     </select>
                 </div>
 

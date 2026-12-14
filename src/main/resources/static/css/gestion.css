@@ -523,7 +523,7 @@ body {
     background-color: #f8fafc;
 }
 
-/* Badges suaves estilo píldora (como en la foto de referencia) */
+/* Badges estilo píldora */
 .badge-pildora {
     display: inline-block;
     padding: 4px 14px;
@@ -571,7 +571,7 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   8. BADGES DE ESTADO (ACTIVO 1 / INACTIVO 0)
+   9. BADGES DE ESTADO (ACTIVO 1 / INACTIVO 0)
    -------------------------------------------------------------------------- */
 .badge-estado-activo {
     display: inline-flex;

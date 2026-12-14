@@ -12,7 +12,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
-@ToString(exclude = { "usuarios" }) // Evita que el cuartel intente imprimir sus compañías
+@ToString(exclude = { "usuarios" })
 
 public class CuerpoEntity extends Identificable {
 
@@ -20,5 +20,5 @@ public class CuerpoEntity extends Identificable {
     private String denominacion_cuerpo;
 
     @OneToMany(mappedBy = "cuerpo", cascade = CascadeType.ALL)
-    private List<UsuarioEntity> usuarios; // Usamos List en lugar de ArrayList
+    private List<UsuarioEntity> usuarios;
 }

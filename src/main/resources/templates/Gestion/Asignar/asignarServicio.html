@@ -33,15 +33,25 @@
             <form th:action="@{${targetAction != null ? targetAction : '/api/asignacion/asignar/servicio'}}" method="post">
 
                 <div class="seccion-input">
-                    <label class="etiqueta-form">ID del Personal Militar</label>
-                    <input type="number" name="usuarioId" class="input-estilizado" 
-                           placeholder="Ingrese el ID del militar..." required>
+                    <label class="etiqueta-form">Personal Militar</label>
+                    <select name="usuarioId" class="input-estilizado" required>
+                        <option value="">-- Seleccione un efectivo --</option>
+                        <option th:each="u : ${usuariosDisponibles}"
+                                th:value="${u.id}"
+                                th:text="${u.nombre + ' ' + u.apellido + ' (' + #strings.replace(u.tipoUsuario, 'ROLE_', '') + ' - Nivel ' + u.nivelJerarquia + ')'}">
+                        </option>
+                    </select>
                 </div>
 
                 <div class="seccion-input">
-                    <label class="etiqueta-form">ID del Servicio a Asignar</label>
-                    <input type="number" name="idServicio" class="input-estilizado" 
-                           placeholder="Ingrese el ID del servicio..." required>
+                    <label class="etiqueta-form">Servicio a Asignar</label>
+                    <select name="idServicio" class="input-estilizado" required>
+                        <option value="">-- Seleccione un servicio --</option>
+                        <option th:each="s : ${serviciosDisponibles}"
+                                th:value="${s.id}"
+                                th:text="${s.nombreServicio + ' (Nivel ' + s.rango + ' - ' + s.descripcionRango + ')'}">
+                        </option>
+                    </select>
                 </div>
 
                 <!-- 4. Botones Reutilizables -->

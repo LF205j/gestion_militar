@@ -1,5 +1,7 @@
 package com.defensa.gestion_militar.DTOs.Response;
 
+import com.defensa.gestion_militar.Enum.NivelJerarquia;
+
 public record ServiciosResponseDTO(
         Long id,
         String nombreServicio,
@@ -7,18 +9,20 @@ public record ServiciosResponseDTO(
         Integer rango,
         String descripcionRango,
         Boolean estado) {
+
+    public ServiciosResponseDTO {
+        if (descripcionRango == null || descripcionRango.isBlank()) {
+            descripcionRango = NivelJerarquia.descripcionServicioPorNivel(rango);
+        }
+    }
+
     public ServiciosResponseDTO(Long id, String nombreServicio, String descripcionServicio, Integer rango, Boolean estado) {
         this(
                 id,
                 nombreServicio,
                 descripcionServicio,
                 rango,
-                switch (rango != null ? rango : 0) {
-                    case 1 -> "Soldado / Operativo";
-                    case 2 -> "Suboficial / Intermedio";
-                    case 3 -> "Oficial / Alto Mando";
-                    default -> "Sin rango asignado";
-                },
+                NivelJerarquia.descripcionServicioPorNivel(rango),
                 estado);
     }
 

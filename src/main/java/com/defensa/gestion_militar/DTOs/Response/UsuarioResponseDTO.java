@@ -8,14 +8,14 @@ public record UsuarioResponseDTO(
         String apellido,
         String email,
         String tipoUsuario,
+        Integer nivelJerarquia,
         String nombreCuartel,
         String nombreCuerpo,
         String nombreCompania,
         List<String> nombresServicios,
         Boolean estado) {
 
-
     public UsuarioResponseDTO() {
-        this(null, null, null, null, null, null, null, null, null, true);
+        this(null, null, null, null, null, null, null, null, null, null, true);
     }
 }

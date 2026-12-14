@@ -15,7 +15,7 @@
 <header th:replace="~{fragments/navbar :: navbar_militar}"></header>
 
 <main class="container py-5" style="max-width: 1100px;"
-      th:attr="data-solo-lectura=${#authorization.expression('hasRole(''SOLDADO'')')}">
+      th:attr="data-solo-lectura=${soloLectura}">
 
     <!-- 1. Encabezado Componentizado -->
     <div th:replace="~{fragments/encabezado :: encabezado_gestion(
@@ -28,12 +28,11 @@
     <!-- 2. Alertas del Sistema -->
     <div th:replace="~{fragments/alertas :: alertas_sistema}"></div>
 
-    <!-- Aviso contextual para Suboficial -->
-    <div sec:authorize="hasRole('SUBOFICIAL')" class="aviso-perfil-militar">
+    <div th:if="${alcanceJerarquicoIntermedio}" class="aviso-perfil-militar">
         <i class="fa-solid fa-circle-info"></i>
         <div class="d-flex align-items-center flex-wrap gap-1">
-            <strong>Jerarquía Suboficial:</strong>
-            <span>Por normativa militar, su alcance de consulta y gestión operativa comprende exclusivamente al personal de rango <strong>SOLDADO</strong>.</span>
+            <strong>Alcance Jerárquico:</strong>
+            <span>Por normativa militar, su alcance de consulta y gestión operativa comprende exclusivamente al personal de <strong>rango inferior al suyo</strong>.</span>
             <span class="badge-tag-alcance">Filtro Automático</span>
         </div>
     </div>
@@ -92,7 +91,7 @@
         </form>
     </div>
 
-    <!-- 4. Tabla Moderna SaaS (poblada por fetch('/api/v1/usuarios') en JSON) -->
+    <!-- 4. Tabla Moderna SaaS (poblada por fetch('/api/usuarios') en JSON) -->
     <div class="tarjeta-tabla-saas">
         <div class="table-responsive">
             <table class="tabla-moderna">
@@ -121,15 +120,14 @@
     document.addEventListener('DOMContentLoaded', function () {
         const soloLectura = document.querySelector('main')?.dataset.soloLectura === 'true';
 
-        function renderBadgeRol(tipoUsuario) {
-            if (tipoUsuario === 'ROLE_OFICIAL') return `<span class="badge bg-danger">Oficial</span>`;
-            if (tipoUsuario === 'ROLE_SUBOFICIAL') return `<span class="badge bg-warning text-dark">Suboficial</span>`;
-            if (tipoUsuario === 'ROLE_SOLDADO') return `<span class="badge bg-info text-dark">Soldado</span>`;
-            return `<span class="badge-pildora">${GestionCSR.escapeHtml(tipoUsuario || 'Sin rol')}</span>`;
+        function renderBadgeRol(tipoUsuario, nivelJerarquia) {
+            const nombreLegible = (tipoUsuario || 'Sin rol').replace(/^ROLE_/, '');
+            const clase = nivelJerarquia >= 3 ? 'bg-danger' : (nivelJerarquia === 2 ? 'bg-warning text-dark' : 'bg-info text-dark');
+            return `<span class="badge ${clase}">${GestionCSR.escapeHtml(nombreLegible)}</span>`;
         }
 
         GestionCSR.initTablaCrud({
-            apiEndpoint: '/api/v1/usuarios',
+            apiEndpoint: '/api/usuarios',
             colspan: 6,
             emptyMessage: 'No se encontraron usuarios o efectivos registrados con los criterios seleccionados.',
             renderRow: function (u) {
@@ -142,7 +140,7 @@
                             <br><small class="text-muted">Legajo ID: #${GestionCSR.escapeHtml(u.id)}</small>
                         </td>
                         <td class="text-secondary">${GestionCSR.escapeHtml(u.email)}</td>
-                        <td>${renderBadgeRol(u.tipoUsuario)}</td>
+                        <td>${renderBadgeRol(u.tipoUsuario, u.nivelJerarquia)}</td>
                         <td><span class="text-muted small">${GestionCSR.escapeHtml(destino)}</span></td>
                         <td>${GestionCSR.renderBadgeEstado(u.estado)}</td>
                         <td class="text-end text-nowrap pe-4" style="width: 110px;">

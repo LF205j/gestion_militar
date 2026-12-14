@@ -22,5 +22,5 @@ public class CompaniaEntity extends Identificable {
     private List<CuartelEntity> cuarteles;
 
     @OneToMany(mappedBy = "compania", cascade = CascadeType.ALL)
-    private List<UsuarioEntity> usuarios; // Usamos List en lugar de ArrayList
+    private List<UsuarioEntity> usuarios;
 }

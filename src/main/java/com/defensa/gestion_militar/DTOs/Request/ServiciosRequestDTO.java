@@ -1,5 +1,6 @@
 package com.defensa.gestion_militar.DTOs.Request;
 
+import com.defensa.gestion_militar.Enum.NivelJerarquia;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -11,7 +12,10 @@ public record ServiciosRequestDTO(
 
         @NotBlank(message = "La descripción del servicio es obligatoria.") @Size(max = 255, message = "La descripción no puede superar los 255 caracteres.") String descripcionServicio,
 
-        @NotNull(message = "El rango es obligatorio.") @Min(value = 1, message = "El rango mínimo es 1 (Soldado/Operativo).") @Max(value = 3, message = "El rango máximo es 3 (Oficial/Alto Mando).") Integer rango) {
+        @NotNull(message = "El rango es obligatorio.") @Min(value = NivelJerarquia.NIVEL_MIN, message = "El rango mínimo permitido es "
+                + NivelJerarquia.NIVEL_MIN
+                + ".") @Max(value = NivelJerarquia.NIVEL_MAX, message = "El rango máximo permitido es "
+                        + NivelJerarquia.NIVEL_MAX + ".") Integer rango) {
 
     public ServiciosRequestDTO() {
         this(null, null, null);

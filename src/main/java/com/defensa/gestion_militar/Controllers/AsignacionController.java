@@ -1,21 +1,23 @@
 package com.defensa.gestion_militar.Controllers;
 
 import com.defensa.gestion_militar.DTOs.Request.AsignacionRequestDTO;
+import com.defensa.gestion_militar.DTOs.Request.AsignacionServicioRequestDTO;
+import com.defensa.gestion_militar.DTOs.Response.ServicioHistorialDTO;
 import com.defensa.gestion_militar.DTOs.Response.UsuarioResponseDTO;
 import com.defensa.gestion_militar.Entity.UsuarioEntity;
+import com.defensa.gestion_militar.Exceptions.ReglaNegocioException;
 import com.defensa.gestion_militar.Services.AsignacionService;
 import com.defensa.gestion_militar.Services.UsuariosService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.ArrayList;
 import java.util.List;
 
-@Controller
-@RequestMapping("/api/asignacion")
+@RestController
+@RequestMapping("/api/asignaciones")
 public class AsignacionController {
 
     @Autowired
@@ -24,164 +26,92 @@ public class AsignacionController {
     @Autowired
     private UsuariosService usuariosService;
 
-    // ==========================================
-    // ASIGNACIONES POR RECURSO
-    // ==========================================
-
-    @GetMapping("/asignar/cuartel")
-    public String paginaAsignarCuartel(Model model) {
-        model.addAttribute("asignacionDto", new AsignacionRequestDTO());
-        model.addAttribute("targetAction", "/api/asignacion/asignar/cuartel");
-        return "Gestion/Asignar/asignarCuartel";
-    }
-
-    @PostMapping("/asignar/cuartel")
-    public String guardarCuartel(
-            @RequestParam("usuarioId") Long usuarioId,
-            @RequestParam("idCuartel") Long idCuartel,
-            RedirectAttributes ra) {
-        UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
-        asignacionService.AsignarCuartel(ejecutor.getId(), usuarioId, idCuartel);
-        String txt = "Asignación exitosa: El usuario (ID: " + usuarioId + ") ha sido asignado al cuartel (ID: " + idCuartel + ").";
-        ra.addFlashAttribute("mensaje", txt);
-        ra.addFlashAttribute("mensajeExito", txt);
-        return "redirect:/api/asignacion/asignar/cuartel";
-    }
-
-    @GetMapping("/asignar/compania")
-    public String paginaAsignarCompania(Model model) {
-        model.addAttribute("asignacionDto", new AsignacionRequestDTO());
-        model.addAttribute("targetAction", "/api/asignacion/asignar/compania");
-        return "Gestion/Asignar/asignarCompania";
-    }
-
-    @PostMapping("/asignar/compania")
-    public String guardarCompania(
-            @RequestParam("usuarioId") Long usuarioId,
-            @RequestParam("idCompania") Long idCompania,
-            RedirectAttributes ra) {
-        UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
-        asignacionService.AsignarCompania(ejecutor.getId(), usuarioId, idCompania);
-        String txt = "Asignación exitosa: El usuario (ID: " + usuarioId + ") ha sido asignado a la compañía (ID: " + idCompania + ").";
-        ra.addFlashAttribute("mensaje", txt);
-        ra.addFlashAttribute("mensajeExito", txt);
-        return "redirect:/api/asignacion/asignar/compania";
-    }
-
-    @GetMapping("/asignar/cuerpo")
-    public String paginaAsignarCuerpo(Model model) {
-        model.addAttribute("targetAction", "/api/asignacion/asignar/cuerpo");
-        model.addAttribute("asignacionDto", new AsignacionRequestDTO());
-        return "Gestion/Asignar/asignarCuerpo";
-    }
-
-    @PostMapping("/asignar/cuerpo")
-    public String guardarCuerpo(
-            @RequestParam("usuarioId") Long usuarioId,
-            @RequestParam("idCuerpo") Long idCuerpo,
-            RedirectAttributes ra) {
-        UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
-        asignacionService.AsignarCuerpo(ejecutor.getId(), usuarioId, idCuerpo);
-        String txt = "Asignación exitosa: El usuario (ID: " + usuarioId + ") ha sido asignado al cuerpo (ID: " + idCuerpo + ").";
-        ra.addFlashAttribute("mensaje", txt);
-        ra.addFlashAttribute("mensajeExito", txt);
-        return "redirect:/api/asignacion/asignar/cuerpo";
-    }
-
-    @GetMapping("/asignar/servicio")
-    public String paginaAsignarServicio(Model model) {
-        model.addAttribute("targetAction", "/api/asignacion/asignar/servicio");
-        model.addAttribute("asignacionDto", new AsignacionRequestDTO());
-        return "Gestion/Asignar/asignarServicio";
-    }
-
-    @PostMapping("/asignar/servicio")
-    public String guardarServicio(
-            @RequestParam("usuarioId") Long usuarioId,
-            @RequestParam("idServicio") Long idServicio,
-            RedirectAttributes ra) {
-        UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
-        asignacionService.AsignarServicio(ejecutor.getId(), usuarioId, idServicio);
-        String txt = "Asignación exitosa: El servicio (ID: " + idServicio + ") ha sido asignado al usuario (ID: " + usuarioId + ").";
-        ra.addFlashAttribute("mensaje", txt);
-        ra.addFlashAttribute("mensajeExito", txt);
-        return "redirect:/api/asignacion/asignar/servicio";
-    }
-
-    // ==========================================
-    // CONSULTA MULTIPLE DE ASIGNACIONES
-    // ==========================================
-
-    @GetMapping("/consultar")
-    public String paginaConsultaMultiple(Model model) {
-        model.addAttribute("asignacionDto", new AsignacionRequestDTO());
-        model.addAttribute("usuariosAsignados", null);
-        return "Gestion/Consultar/consultarAsignacion";
-    }
-
-    @PostMapping("/consultar")
-    public String procesarConsulta(
+    @GetMapping
+    public ResponseEntity<List<UsuarioResponseDTO>> consultarAsignaciones(
             @RequestParam(value = "idCuartel", required = false) Long idCuartel,
             @RequestParam(value = "idCompania", required = false) Long idCompania,
             @RequestParam(value = "idCuerpo", required = false) Long idCuerpo,
-            @RequestParam(value = "idServicio", required = false) Long idServicio,
-            Model model) {
-        List<UsuarioResponseDTO> resultados = new ArrayList<>();
-        String criterio = "";
+            @RequestParam(value = "idServicio", required = false) Long idServicio) {
 
         if (idCuartel != null) {
-            resultados = usuariosService.obtenerUsuariosPorCuartel(idCuartel);
-            criterio = "Cuartel ID: " + idCuartel;
-        } else if (idCompania != null) {
-            resultados = usuariosService.obtenerUsuariosPorCompania(idCompania);
-            criterio = "Compañía ID: " + idCompania;
-        } else if (idCuerpo != null) {
-            resultados = usuariosService.obtenerUsuariosPorCuerpo(idCuerpo);
-            criterio = "Cuerpo ID: " + idCuerpo;
-        } else if (idServicio != null) {
-            resultados = usuariosService.obtenerUsuariosPorServicio(idServicio);
-            criterio = "Servicio ID: " + idServicio;
+            return ResponseEntity.ok(usuariosService.obtenerUsuariosPorCuartel(idCuartel));
         }
-
-        model.addAttribute("usuariosAsignados", resultados);
-        model.addAttribute("criterio", criterio);
-        model.addAttribute("asignacionDto", new AsignacionRequestDTO());
-
-        return "Gestion/Consultar/consultarAsignacion";
+        if (idCompania != null) {
+            return ResponseEntity.ok(usuariosService.obtenerUsuariosPorCompania(idCompania));
+        }
+        if (idCuerpo != null) {
+            return ResponseEntity.ok(usuariosService.obtenerUsuariosPorCuerpo(idCuerpo));
+        }
+        if (idServicio != null) {
+            return ResponseEntity.ok(usuariosService.obtenerUsuariosPorServicio(idServicio));
+        }
+        throw new ReglaNegocioException(
+                "Debe indicar al menos un filtro: idCuartel, idCompania, idCuerpo o idServicio.");
     }
 
-    // ==========================================
-    // REASIGNACION
-    // ==========================================
-
-    @GetMapping("/reasignar")
-    public String paginaReasignar(Model model) {
-        model.addAttribute("asignacionDto", new AsignacionRequestDTO());
-        model.addAttribute("targetAction", "/api/asignacion/reasignar");
-        return "Gestion/Asignar/reasignarAsignaciones";
-    }
-
-    @PostMapping("/reasignar")
-    public String ejecutarReasignacion(
-            @RequestParam(value = "idCuartel", required = false) Long idCuartel,
-            @RequestParam(value = "idCompania", required = false) Long idCompania,
-            @RequestParam(value = "idCuerpo", required = false) Long idCuerpo,
-            @RequestParam("idDestino") Long idDestino,
-            RedirectAttributes ra) {
+    @PostMapping("/cuartel")
+    public ResponseEntity<UsuarioResponseDTO> asignarCuartel(@RequestBody AsignacionRequestDTO dto) {
+        if (dto.idUsuario() == null || dto.idCuartel() == null) {
+            throw new ReglaNegocioException("Debe enviar idUsuario e idCuartel.");
+        }
         UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
-        if (idCuartel != null) {
-            asignacionService.ReasignarCuartel(ejecutor.getId(), idDestino, idCuartel);
-            ra.addFlashAttribute("mensaje", "¡Éxito! El personal del Cuartel ha sido trasladado.");
-            ra.addFlashAttribute("mensajeExito", "¡Éxito! El personal del Cuartel ha sido trasladado.");
-        } else if (idCompania != null) {
-            asignacionService.ReasignarCompania(ejecutor.getId(), idDestino, idCompania);
-            ra.addFlashAttribute("mensaje", "¡Éxito! El personal de la Compañía ha sido trasladado.");
-            ra.addFlashAttribute("mensajeExito", "¡Éxito! El personal de la Compañía ha sido trasladado.");
-        } else if (idCuerpo != null) {
-            asignacionService.ReasignarCuerpo(ejecutor.getId(), idDestino, idCuerpo);
-            ra.addFlashAttribute("mensaje", "¡Éxito! El personal del Cuerpo ha sido trasladado.");
-            ra.addFlashAttribute("mensajeExito", "¡Éxito! El personal del Cuerpo ha sido trasladado.");
+        return ResponseEntity.ok(asignacionService.AsignarCuartel(ejecutor.getId(), dto.idUsuario(), dto.idCuartel()));
+    }
+
+    @PostMapping("/compania")
+    public ResponseEntity<UsuarioResponseDTO> asignarCompania(@RequestBody AsignacionRequestDTO dto) {
+        if (dto.idUsuario() == null || dto.idCompania() == null) {
+            throw new ReglaNegocioException("Debe enviar idUsuario e idCompania.");
         }
-        return "redirect:/api/asignacion/reasignar";
+        UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
+        return ResponseEntity.ok(asignacionService.AsignarCompania(ejecutor.getId(), dto.idUsuario(), dto.idCompania()));
+    }
+
+    @PostMapping("/cuerpo")
+    public ResponseEntity<UsuarioResponseDTO> asignarCuerpo(@RequestBody AsignacionRequestDTO dto) {
+        if (dto.idUsuario() == null || dto.idCuerpo() == null) {
+            throw new ReglaNegocioException("Debe enviar idUsuario e idCuerpo.");
+        }
+        UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
+        return ResponseEntity.ok(asignacionService.AsignarCuerpo(ejecutor.getId(), dto.idUsuario(), dto.idCuerpo()));
+    }
+
+    @PostMapping("/servicio")
+    public ResponseEntity<ServicioHistorialDTO> asignarServicio(@Valid @RequestBody AsignacionServicioRequestDTO dto) {
+        UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(asignacionService.asignarServicioConDTO(ejecutor.getId(), dto));
+    }
+
+    @PostMapping("/destinos")
+    public ResponseEntity<UsuarioResponseDTO> asignarDestinos(@RequestBody AsignacionRequestDTO dto) {
+        if (dto.idUsuario() == null) {
+            throw new ReglaNegocioException("Debe enviar idUsuario.");
+        }
+        return ResponseEntity.ok(usuariosService.asignarDestinos(dto));
+    }
+
+    @PatchMapping("/reasignar/cuartel")
+    public ResponseEntity<List<UsuarioResponseDTO>> reasignarCuartel(
+            @RequestParam Long idOrigen,
+            @RequestParam Long idDestino) {
+        UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
+        return ResponseEntity.ok(asignacionService.ReasignarCuartel(ejecutor.getId(), idDestino, idOrigen));
+    }
+
+    @PatchMapping("/reasignar/compania")
+    public ResponseEntity<List<UsuarioResponseDTO>> reasignarCompania(
+            @RequestParam Long idOrigen,
+            @RequestParam Long idDestino) {
+        UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
+        return ResponseEntity.ok(asignacionService.ReasignarCompania(ejecutor.getId(), idDestino, idOrigen));
+    }
+
+    @PatchMapping("/reasignar/cuerpo")
+    public ResponseEntity<List<UsuarioResponseDTO>> reasignarCuerpo(
+            @RequestParam Long idOrigen,
+            @RequestParam Long idDestino) {
+        UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
+        return ResponseEntity.ok(asignacionService.ReasignarCuerpo(ejecutor.getId(), idDestino, idOrigen));
     }
 }

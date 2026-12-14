@@ -43,9 +43,10 @@
                     <div class="col-md-5">
                         <label class="etiqueta-form fw-bold mb-1">Nivel de Jerarquía</label>
                         <select name="nivelJerarquia" class="form-select" required>
-                            <option value="1">Nivel 1 - Soldado (Básico)</option>
-                            <option value="2">Nivel 2 - Suboficial (Operativo)</option>
-                            <option value="3">Nivel 3 - Oficial (Comando)</option>
+                            <option th:each="nivel : ${nivelesJerarquia}"
+                                    th:value="${nivel.nivel}"
+                                    th:text="${nivel.etiquetaCompleta}">
+                            </option>
                         </select>
                         <small class="text-muted">Determina qué personal militar puede gestionar a este rol.</small>
                     </div>

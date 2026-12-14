@@ -30,8 +30,7 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 // Deshabilitamos el LogoutFilter por defecto para que POST /logout llegue a
-                // LoginWebController
-                // y elimine explícitamente la cookie HttpOnly "jwtToken".
+                // WebViewController y elimine explícitamente la cookie HttpOnly "jwtToken".
                 .logout(logout -> logout.disable())
                 .headers(headers -> headers.cacheControl(cache -> {
                 }))
@@ -72,7 +71,15 @@ public class SecurityConfig {
 
     private boolean esPeticionApiJson(HttpServletRequest request) {
         String uri = request.getRequestURI();
-        if (uri != null && (uri.startsWith("/api/v1/") || uri.startsWith("/api/auth/"))) {
+        if (uri != null && (uri.startsWith("/api/auth/")
+                || uri.startsWith("/api/cuarteles")
+                || uri.startsWith("/api/companias")
+                || uri.startsWith("/api/cuerpos")
+                || uri.startsWith("/api/servicios")
+                || uri.startsWith("/api/usuarios")
+                || uri.startsWith("/api/roles")
+                || uri.startsWith("/api/asignaciones")
+                || uri.startsWith("/api/perfil"))) {
             return true;
         }
         String accept = request.getHeader("Accept");

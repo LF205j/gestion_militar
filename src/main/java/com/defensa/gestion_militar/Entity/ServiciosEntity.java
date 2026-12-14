@@ -25,7 +25,7 @@ public class ServiciosEntity extends Identificable {
     private String descripcion_servicio;
 
     @Column(name = "rango", nullable = false)
-    private Integer rango; // 1: Alto Mando, 2: Intermedio, 3: Operativo
+    private Integer rango; // Nivel jerárquico requerido (ver enum NivelJerarquia)
 
     @OneToMany(mappedBy = "servicio")
     private List<RealizaServicioEntity> historialDeUso;

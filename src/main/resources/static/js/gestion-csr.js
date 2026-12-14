@@ -1,6 +1,6 @@
 /**
  * Cliente CSR (Client-Side Rendering) para Gestión Militar.
- * Consume los endpoints REST JSON (/api/v1/*) vía fetch(), permitiendo inspeccionar
+ * Consume los endpoints REST JSON (/api/*) vía fetch(), permitiendo inspeccionar
  * todas las respuestas JSON reales en DevTools -> Network -> Fetch/XHR.
  */
 (function (window) {
@@ -70,7 +70,7 @@
         return container;
     }
 
-    function mostrarAlerta(tipo, mensaje, containerId = 'alertas-csr', referenciaForm = null) {
+    function mostrarAlerta(tipo, mensaje, containerId = 'alertas-csr', referenciaForm = null, opciones = null) {
         const container = obtenerOCrearContenedorAlertas(containerId, referenciaForm);
         if (!container) return;
 
@@ -83,13 +83,27 @@
         const clase = esExito ? 'alert-success' : 'alert-danger';
         const icono = esExito ? 'fa-circle-check text-success' : 'fa-triangle-exclamation text-danger';
 
-        container.innerHTML = `
-            <div class="alert ${clase} d-flex align-items-center justify-content-between gap-2 mb-4 shadow-sm rounded-3 py-2 px-3" role="alert">
-                <div class="d-flex align-items-center gap-2">
-                    <i class="fa-solid ${icono} fs-5"></i>
-                    <span class="small fw-semibold">${escapeHtml(mensaje)}</span>
+        let extraHtml = '';
+        if (opciones && opciones.volverUrl) {
+            extraHtml += `
+                <div class="mt-2">
+                    <a href="${escapeHtml(opciones.volverUrl)}" class="btn btn-sm btn-outline-success fw-semibold">
+                        <i class="fa-solid fa-arrow-left me-1"></i>Volver al listado
+                    </a>
                 </div>
-                <button type="button" class="btn-close btn-sm" aria-label="Cerrar" onclick="this.closest('.alert').remove()"></button>
+            `;
+        }
+
+        container.innerHTML = `
+            <div class="alert ${clase} mb-4 shadow-sm rounded-3 py-2 px-3" role="alert">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa-solid ${icono} fs-5"></i>
+                        <span class="small fw-semibold">${escapeHtml(mensaje)}</span>
+                    </div>
+                    <button type="button" class="btn-close btn-sm" aria-label="Cerrar" onclick="this.closest('.alert').remove()"></button>
+                </div>
+                ${extraHtml}
             </div>
         `;
         container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -293,7 +307,7 @@
                     <tr>
                         <td colspan="${colspan}" class="text-center py-5 text-muted">
                             <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-                            Cargando datos JSON desde <code>${escapeHtml(apiEndpoint)}</code>...
+                            Cargando registros...
                         </td>
                     </tr>
                 `;
@@ -318,12 +332,20 @@
                         tbody.querySelectorAll('.js-reactivar').forEach(btn => {
                             btn.addEventListener('click', async () => {
                                 const id = btn.dataset.id;
+                                const endpoint = `${apiEndpoint}/${id}/reactivar`;
                                 try {
-                                    await apiFetch(`${apiEndpoint}/${id}/reactivar`, { method: 'PATCH' });
-                                    mostrarAlerta('success', `Registro #${id} reactivado con éxito (Alta lógica).`);
+                                    const reactivado = await apiFetch(endpoint, { method: 'PATCH' });
+                                    mostrarAlerta(
+                                        'success',
+                                        `Registro #${id} reactivado con éxito (Alta lógica).`,
+                                        'alertas-csr',
+                                        null,
+                                        { metodo: 'PATCH', endpoint, jsonData: reactivado }
+                                    );
                                     cargarDatos();
                                 } catch (err) {
-                                    mostrarAlerta('danger', err.mensaje);
+                                    mostrarAlerta('danger', err.mensaje, 'alertas-csr', null,
+                                        err.data ? { metodo: 'PATCH', endpoint, jsonData: err.data } : null);
                                 }
                             });
                         });
@@ -389,7 +411,7 @@
     function initHome(usuarioId) {
         const perfilContainer = document.getElementById('home-perfil-csr');
         const serviciosContainer = document.getElementById('home-servicios-csr');
-        const url = usuarioId ? `/api/v1/home/${usuarioId}` : '/api/v1/home';
+        const url = usuarioId ? `/api/perfil/${usuarioId}` : '/api/perfil';
 
         async function cargarHome() {
             try {
@@ -494,11 +516,20 @@
                         serviciosContainer.querySelectorAll('.js-completar-servicio').forEach(btn => {
                             btn.addEventListener('click', async () => {
                                 const idServ = btn.dataset.id;
+                                const endpoint = `/api/perfil/servicios/${idServ}/completar`;
                                 try {
-                                    await apiFetch(`/api/v1/home/servicios/${idServ}/completar`, { method: 'PATCH' });
+                                    const resultado = await apiFetch(endpoint, { method: 'PATCH' });
+                                    mostrarAlerta(
+                                        'success',
+                                        `Servicio #${idServ} marcado como realizado.`,
+                                        'alertas-csr',
+                                        null,
+                                        { metodo: 'PATCH', endpoint, jsonData: resultado }
+                                    );
                                     cargarHome();
                                 } catch (err) {
-                                    mostrarAlerta('danger', err.mensaje);
+                                    mostrarAlerta('danger', err.mensaje, 'alertas-csr', null,
+                                        err.data ? { metodo: 'PATCH', endpoint, jsonData: err.data } : null);
                                 }
                             });
                         });
@@ -527,16 +558,16 @@
 
     /**
      * Intercepta automáticamente los formularios de Agregar, Editar, Eliminar y Asignar
-     * para enviar y recibir JSON contra /api/v1/* (visible en DevTools -> Network -> Fetch/XHR).
+     * para enviar y recibir JSON contra /api/* (visible en DevTools -> Network -> Fetch/XHR).
      */
     function autoWireFormsJson() {
         const mapaRecursos = {
-            cuartel: { api: '/api/v1/cuarteles', consultar: '/api/cuartel/consultar', nombre: 'Cuartel' },
-            compania: { api: '/api/v1/companias', consultar: '/api/compania/consultar', nombre: 'Compañía' },
-            cuerpo: { api: '/api/v1/cuerpos', consultar: '/api/cuerpo/consultar', nombre: 'Cuerpo' },
-            servicio: { api: '/api/v1/servicios', consultar: '/api/servicio/consultar', nombre: 'Servicio' },
-            usuario: { api: '/api/v1/usuarios', consultar: '/api/usuario/consultar', nombre: 'Usuario' },
-            rol: { api: '/api/v1/roles', consultar: '/api/rol/consultar', nombre: 'Rol' }
+            cuartel: { api: '/api/cuarteles', consultar: '/api/cuartel/consultar', nombre: 'Cuartel' },
+            compania: { api: '/api/companias', consultar: '/api/compania/consultar', nombre: 'Compañía' },
+            cuerpo: { api: '/api/cuerpos', consultar: '/api/cuerpo/consultar', nombre: 'Cuerpo' },
+            servicio: { api: '/api/servicios', consultar: '/api/servicio/consultar', nombre: 'Servicio' },
+            usuario: { api: '/api/usuarios', consultar: '/api/usuario/consultar', nombre: 'Usuario' },
+            rol: { api: '/api/roles', consultar: '/api/rol/consultar', nombre: 'Rol' }
         };
 
         function construirPayload(recurso, fd, form) {
@@ -616,28 +647,65 @@
                                 method: 'POST',
                                 body: JSON.stringify(payload)
                             });
-                            guardarFlashYRedirigir('success',
+                            form.reset();
+                            mostrarAlerta(
+                                'success',
                                 `${cfg.nombre} registrado con éxito (ID: #${creado?.id ?? ''}).`,
-                                cfg.consultar);
+                                'alertas-csr',
+                                form,
+                                {
+                                    metodo: 'POST',
+                                    endpoint: cfg.api,
+                                    jsonData: creado,
+                                    volverUrl: cfg.consultar
+                                }
+                            );
                         } else if (operacion === 'editar') {
                             const id = fd.get('id');
+                            const endpoint = `${cfg.api}/${id}`;
                             const payload = construirPayload(recurso, fd, form);
-                            await apiFetch(`${cfg.api}/${id}`, {
+                            const actualizado = await apiFetch(endpoint, {
                                 method: 'PUT',
                                 body: JSON.stringify(payload)
                             });
-                            guardarFlashYRedirigir('success',
+                            const passInput = form.querySelector('input[name="nuevaPass"]');
+                            if (passInput) passInput.value = '';
+                            mostrarAlerta(
+                                'success',
                                 `${cfg.nombre} #${id} actualizado con éxito.`,
-                                cfg.consultar);
+                                'alertas-csr',
+                                form,
+                                {
+                                    metodo: 'PUT',
+                                    endpoint,
+                                    jsonData: actualizado,
+                                    volverUrl: cfg.consultar
+                                }
+                            );
                         } else if (operacion === 'eliminar') {
                             const id = fd.get('id');
-                            await apiFetch(`${cfg.api}/${id}`, { method: 'DELETE' });
-                            guardarFlashYRedirigir('success',
+                            const endpoint = `${cfg.api}/${id}`;
+                            const eliminado = await apiFetch(endpoint, { method: 'DELETE' });
+                            const btnSubmit = form.querySelector('button[type="submit"]');
+                            if (btnSubmit) btnSubmit.disabled = true;
+                            mostrarAlerta(
+                                'success',
                                 `${cfg.nombre} #${id} dado de baja con éxito (Baja lógica).`,
-                                cfg.consultar);
+                                'alertas-csr',
+                                form,
+                                {
+                                    metodo: 'DELETE',
+                                    endpoint,
+                                    jsonData: eliminado,
+                                    volverUrl: cfg.consultar
+                                }
+                            );
                         }
                     } catch (err) {
-                        mostrarAlerta('danger', err.mensaje, 'alertas-csr', form);
+                        const metodoErr = operacion === 'agregar' ? 'POST' : (operacion === 'editar' ? 'PUT' : 'DELETE');
+                        const endpointErr = operacion === 'agregar' ? cfg.api : `${cfg.api}/${fd.get('id') ?? ''}`;
+                        mostrarAlerta('danger', err.mensaje, 'alertas-csr', form,
+                            err.data ? { metodo: metodoErr, endpoint: endpointErr, jsonData: err.data } : null);
                     }
                 });
                 return;
@@ -669,17 +737,28 @@
                         };
                     }
 
+                    const endpoint = `/api/asignaciones/${tipo}`;
                     try {
-                        await apiFetch(`/api/v1/asignaciones/${tipo}`, {
+                        const resultado = await apiFetch(endpoint, {
                             method: 'POST',
                             body: JSON.stringify(payload)
                         });
-                        mostrarAlerta('success',
+                        mostrarAlerta(
+                            'success',
                             `Asignación de ${tipo} completada con éxito para el usuario #${idUsuario}.`,
-                            'alertas-csr', form);
+                            'alertas-csr',
+                            form,
+                            {
+                                metodo: 'POST',
+                                endpoint,
+                                jsonData: resultado,
+                                volverUrl: '/api/asignacion/consultar'
+                            }
+                        );
                         form.reset();
                     } catch (err) {
-                        mostrarAlerta('danger', err.mensaje, 'alertas-csr', form);
+                        mostrarAlerta('danger', err.mensaje, 'alertas-csr', form,
+                            err.data ? { metodo: 'POST', endpoint, jsonData: err.data } : null);
                     }
                 });
                 return;
@@ -703,18 +782,26 @@
                         return;
                     }
 
+                    const endpoint = `/api/asignaciones/reasignar/${tipo}?idOrigen=${encodeURIComponent(idOrigen)}&idDestino=${encodeURIComponent(idDestino)}`;
                     try {
-                        const trasladados = await apiFetch(
-                            `/api/v1/asignaciones/reasignar/${tipo}?idOrigen=${encodeURIComponent(idOrigen)}&idDestino=${encodeURIComponent(idDestino)}`,
-                            { method: 'PATCH' }
-                        );
+                        const trasladados = await apiFetch(endpoint, { method: 'PATCH' });
                         const cantidad = Array.isArray(trasladados) ? trasladados.length : 0;
-                        mostrarAlerta('success',
+                        mostrarAlerta(
+                            'success',
                             `¡Traslado masivo exitoso! ${cantidad} efectivo(s) reasignado(s) de ${tipo} #${idOrigen} a #${idDestino}.`,
-                            'alertas-csr', form);
+                            'alertas-csr',
+                            form,
+                            {
+                                metodo: 'PATCH',
+                                endpoint,
+                                jsonData: trasladados,
+                                volverUrl: '/api/asignacion/consultar'
+                            }
+                        );
                         form.reset();
                     } catch (err) {
-                        mostrarAlerta('danger', err.mensaje, 'alertas-csr', form);
+                        mostrarAlerta('danger', err.mensaje, 'alertas-csr', form,
+                            err.data ? { metodo: 'PATCH', endpoint, jsonData: err.data } : null);
                     }
                 });
             }

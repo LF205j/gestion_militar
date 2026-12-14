@@ -11,6 +11,8 @@ import java.util.Set;
 @Mapper(componentModel = "spring")
 public interface RolMapper {
     @Mapping(source = "estado", target = "estado")
+    @Mapping(target = "esSistema", expression = "java(rol.esRolSistema())")
+    @Mapping(target = "descripcionJerarquia", expression = "java(com.defensa.gestion_militar.Enum.NivelJerarquia.etiquetaCortaPorNivel(rol.getNivelJerarquia()))")
     @Mapping(target = "nombresPermisos", expression = "java(mapPermisos(rol.getPermisos()))")
     RolResponseDTO toDTO(RolEntity rol);
 

@@ -3,7 +3,6 @@ package com.defensa.gestion_militar.Entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -11,7 +10,7 @@ import java.util.List;
 @Builder
 @Table(name = "cuartel")
 @EqualsAndHashCode(callSuper = true)
-@ToString(exclude = { "companias", "usuarios" }) // Evita que el cuartel intente imprimir sus compañías
+@ToString(exclude = { "companias", "usuarios" })
 @NoArgsConstructor
 @AllArgsConstructor
 public class CuartelEntity extends Identificable {
@@ -23,10 +22,10 @@ public class CuartelEntity extends Identificable {
     private String ubicacion;
 
     @OneToMany(mappedBy = "cuartel", cascade = CascadeType.ALL)
-    private List<UsuarioEntity> usuarios; // Usamos List en lugar de ArrayList
+    private List<UsuarioEntity> usuarios;
 
     @ManyToMany(cascade = { CascadeType.PERSIST, CascadeType.MERGE })
-    @JoinTable(name = "cuartel_compania", // Nombre de la tabla intermedia
+    @JoinTable(name = "cuartel_compania",
             joinColumns = @JoinColumn(name = "id_cuartel"), inverseJoinColumns = @JoinColumn(name = "id_compania"))
     private List<CompaniaEntity> companias;
 }

@@ -19,7 +19,6 @@ public interface CuerpoMapper {
     @Mapping(target = "usuarios", ignore = true)
     CuerpoEntity toEntity(CuerpoRequestDTO dto);
 
-    // MapStruct maneja el update que tenías con @MappingTarget de forma nativa
     @Mapping(source = "denominacionCuerpo", target = "denominacion_cuerpo")
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "estado", ignore = true)

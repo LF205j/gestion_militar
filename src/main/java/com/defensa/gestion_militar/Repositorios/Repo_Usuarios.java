@@ -13,9 +13,13 @@ import java.util.Optional;
 public interface Repo_Usuarios extends JpaRepository<UsuarioEntity, Long> {
     Page<UsuarioEntity> findByEstado(Boolean estado, Pageable pageable);
 
-    Page<UsuarioEntity> findByRol_Nombre(String nombreRol, Pageable pageable);
+    Page<UsuarioEntity> findByRol_NivelJerarquiaLessThan(Integer nivelJerarquia, Pageable pageable);
 
-    Page<UsuarioEntity> findByRol_NombreAndEstado(String nombreRol, Boolean estado, Pageable pageable);
+    Page<UsuarioEntity> findByRol_NivelJerarquiaLessThanAndEstado(Integer nivelJerarquia, Boolean estado, Pageable pageable);
+
+    List<UsuarioEntity> findByEstadoTrueAndRol_NivelJerarquiaLessThan(Integer nivelJerarquia);
+
+    List<UsuarioEntity> findByEstadoTrue();
 
     Optional<UsuarioEntity> findById(Long id);
 

@@ -71,7 +71,9 @@ public class NavbarService {
             if (usuario.tienePermiso(Recurso.SERVICIO, Accion.MODIFICAR)) {
                 asignacionItems.add(new MenuSubItemDTO("Asignar Servicio", "/api/asignacion/asignar/servicio"));
             }
-            if (usuario.tienePermiso(Recurso.CUARTEL, Accion.MODIFICAR)) {
+            if (usuario.tienePermiso(Recurso.CUARTEL, Accion.MODIFICAR)
+                    || usuario.tienePermiso(Recurso.COMPANIA, Accion.MODIFICAR)
+                    || usuario.tienePermiso(Recurso.CUERPO, Accion.MODIFICAR)) {
                 asignacionItems.add(new MenuSubItemDTO("Reasignación Masiva", "/api/asignacion/reasignar"));
             }
 

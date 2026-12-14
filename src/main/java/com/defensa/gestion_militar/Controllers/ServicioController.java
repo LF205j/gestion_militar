@@ -5,14 +5,15 @@ import com.defensa.gestion_militar.DTOs.Response.ServiciosResponseDTO;
 import com.defensa.gestion_militar.Entity.UsuarioEntity;
 import com.defensa.gestion_militar.Services.ServicioService;
 import com.defensa.gestion_militar.Services.UsuariosService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
+import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-@Controller
-@RequestMapping("/api/servicio")
+@RestController
+@RequestMapping("/api/servicios")
 public class ServicioController {
 
     @Autowired
@@ -21,116 +22,46 @@ public class ServicioController {
     @Autowired
     private UsuariosService usuariosService;
 
-    // ==========================================
-    // CONSULTAS
-    // ==========================================
-
-    @GetMapping("/consultar")
-    public String consultarServicios() {
-        // Esqueleto HTML (CSR): la tabla y paginación cargan JSON vía
-        // fetch('/api/v1/servicios')
-        return "Gestion/Consultar/consultarServicio";
+    @GetMapping
+    public ResponseEntity<Page<ServiciosResponseDTO>> listarServicios(
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "10") int size,
+            @RequestParam(value = "estado", required = false) Boolean estado,
+            @RequestParam(value = "sortBy", defaultValue = "id") String sortBy,
+            @RequestParam(value = "sortDir", defaultValue = "asc") String sortDir) {
+        return ResponseEntity.ok(servicioService.listarServiciosPaginados(estado, page, size, sortBy, sortDir));
     }
 
-    @PostMapping("/consultar")
-    public String obtenerServicioPorId(@RequestParam("id") Long id, Model model) {
+    @GetMapping("/{id}")
+    public ResponseEntity<ServiciosResponseDTO> obtenerServicioPorId(@PathVariable Long id) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        ServiciosResponseDTO servicioEncontrado = servicioService.obtenerServicioPorId(usuario.getId(), id);
-        model.addAttribute("servicio", servicioEncontrado);
-        model.addAttribute("servicios", servicioService.listarServiciosPaginados(null, 0, 10, "id", "asc"));
-        model.addAttribute("estado", null);
-        model.addAttribute("sortBy", "id");
-        model.addAttribute("sortDir", "asc");
-        model.addAttribute("urlBase", "/api/servicio/consultar");
-        return "Gestion/Consultar/consultarServicio";
+        return ResponseEntity.ok(servicioService.obtenerServicioPorId(usuario.getId(), id));
     }
 
-    @GetMapping("/reactivar")
-    public String reactivarServicio(@RequestParam("id") Long id, RedirectAttributes ra) {
+    @PostMapping
+    public ResponseEntity<ServiciosResponseDTO> crearServicio(@Valid @RequestBody ServiciosRequestDTO dto) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        servicioService.reactivarServicio(usuario.getId(), id);
-        ra.addFlashAttribute("mensaje", "Servicio con ID " + id + " reactivado con éxito (Alta lógica).");
-        return "redirect:/api/servicio/consultar";
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(servicioService.guardarServicio(usuario.getId(), dto));
     }
 
-    // ==========================================
-    // AGREGAR
-    // ==========================================
-
-    @GetMapping("/agregar")
-    public String mostrarFormularioServicio(Model model) {
-        model.addAttribute("nuevoServicio", new ServiciosRequestDTO());
-        model.addAttribute("targetAction", "/api/servicio/agregar");
-        return "Gestion/Agregar/agregarServicio";
-    }
-
-    @PostMapping("/agregar")
-    public String guardarServicio(
-            @RequestParam("nombre_servicio") String nombreServicio,
-            @RequestParam("descripcion_servicio") String descripcionServicio,
-            @RequestParam("rango") Integer rango,
-            RedirectAttributes redirectAttributes) {
+    @PutMapping("/{id}")
+    public ResponseEntity<ServiciosResponseDTO> editarServicio(
+            @PathVariable Long id,
+            @Valid @RequestBody ServiciosRequestDTO dto) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        ServiciosRequestDTO dto = new ServiciosRequestDTO(nombreServicio, descripcionServicio, rango);
-        servicioService.guardarServicio(usuario.getId(), dto);
-        redirectAttributes.addFlashAttribute("mensaje", "Servicio registrado con éxito.");
-        return "redirect:/api/servicio/consultar";
+        return ResponseEntity.ok(servicioService.editarServicio(usuario.getId(), id, dto));
     }
 
-    // ==========================================
-    // EDITAR
-    // ==========================================
-
-    @GetMapping("/editar")
-    public String mostrarFormularioEditarServicio(@RequestParam(value = "id", required = false) Long id, Model model) {
-        ServiciosResponseDTO dto = new ServiciosResponseDTO();
-        if (id != null) {
-            UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-            dto = servicioService.obtenerServicioPorId(usuario.getId(), id);
-        }
-        model.addAttribute("servicioDto", dto);
-        model.addAttribute("targetAction", "/api/servicio/editar");
-        return "Gestion/Editar/editarServicio";
-    }
-
-    @PostMapping("/editar")
-    public String editarServicio(
-            @RequestParam("id") Long id,
-            @RequestParam("nombre_servicio") String nombreServicio,
-            @RequestParam("descripcion_servicio") String descripcionServicio,
-            @RequestParam("rango") Integer rango,
-            RedirectAttributes ra) {
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ServiciosResponseDTO> eliminarServicio(@PathVariable Long id) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        ServiciosRequestDTO dto = new ServiciosRequestDTO(nombreServicio, descripcionServicio, rango);
-        servicioService.editarServicio(usuario.getId(), id, dto);
-        ra.addFlashAttribute("mensaje", "Servicio actualizado con éxito.");
-        return "redirect:/api/servicio/consultar";
+        return ResponseEntity.ok(servicioService.eliminarServicio(usuario.getId(), id));
     }
 
-    // ==========================================
-    // ELIMINAR
-    // ==========================================
-
-    @GetMapping("/eliminar")
-    public String mostrarFormularioEliminarServicio(@RequestParam(value = "id", required = false) Long id,
-            Model model) {
-        String detalle = null;
-        if (id != null) {
-            UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-            ServiciosResponseDTO s = servicioService.obtenerServicioPorId(usuario.getId(), id);
-            detalle = "Servicio: " + s.nombreServicio() + " (ID: #" + s.id() + ")";
-        }
-        model.addAttribute("id", id);
-        model.addAttribute("detalleElemento", detalle);
-        model.addAttribute("targetAction", "/api/servicio/eliminar");
-        return "Gestion/Eliminar/eliminarServicio";
-    }
-
-    @PostMapping("/eliminar")
-    public String eliminarServicio(@RequestParam("id") Long id, RedirectAttributes ra) {
+    @PatchMapping("/{id}/reactivar")
+    public ResponseEntity<ServiciosResponseDTO> reactivarServicio(@PathVariable Long id) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        servicioService.eliminarServicio(usuario.getId(), id);
-        ra.addFlashAttribute("mensaje", "Servicio con ID " + id + " dado de baja con éxito (Baja lógica).");
-        return "redirect:/api/servicio/consultar";
+        return ResponseEntity.ok(servicioService.reactivarServicio(usuario.getId(), id));
     }
 }

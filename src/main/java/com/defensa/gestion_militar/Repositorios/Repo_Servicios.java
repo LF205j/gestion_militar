@@ -12,8 +12,7 @@ import java.util.List;
 public interface Repo_Servicios extends JpaRepository<ServiciosEntity, Long> {
     List<ServiciosEntity> findByRango(Integer rango);
 
-    // Para mostrar servicios de un rango o menores (más jerarquía)
-    List<ServiciosEntity> findByRangoGreaterThanEqual(Integer rango);
+    List<ServiciosEntity> findByRangoLessThanEqual(Integer rango);
 
     Page<ServiciosEntity> findByEstado(Boolean estado, Pageable pageable);
 }

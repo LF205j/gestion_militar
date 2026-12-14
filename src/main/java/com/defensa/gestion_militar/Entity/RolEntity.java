@@ -23,10 +23,18 @@ public class RolEntity extends Identificable {
     @Column(name = "nivel_jerarquia")
     private Integer nivelJerarquia;
 
+    @Column(name = "es_sistema")
+    @Builder.Default
+    private Boolean esSistema = false;
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "rol_permisos", joinColumns = @JoinColumn(name = "rol_id"), inverseJoinColumns = @JoinColumn(name = "permiso_id"))
     @Builder.Default
     private Set<PermisoEntity> permisos = new HashSet<>();
+
+    public boolean esRolSistema() {
+        return Boolean.TRUE.equals(this.esSistema);
+    }
 
     public boolean tienePermiso(Recurso recurso, Accion accion) {
         if (this.permisos == null)

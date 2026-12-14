@@ -16,10 +16,10 @@
             <div class="branding-content">
                 <div class="logo-container">
                     <div class="logo-icon"><i class="fas fa-medal"></i></div>
-                    <h1>Gestion Militar</h1>
+                    <h1>Gestión Militar</h1>
                 </div>
-                <h2>Tu Sistema de Gestion Militar</h2>
-                <p>Soldados,Cuarteles,Cuerpos,Companias y Servicios</p>
+                <h2>Tu Sistema de Gestión Militar</h2>
+                <p>Personal, Cuarteles, Cuerpos, Compañías y Servicios</p>
             </div>
         </section>
 
@@ -34,13 +34,15 @@
                     <span th:text="${error}"></span>
                 </div>
 
-                <form th:action="@{/login}" method="post">
+                <div id="login-alerta-csr"></div>
+
+                <form id="form-login-csr" th:action="@{/api/auth/login}" method="post">
 
                     <div class="input-group">
                         <label>Email</label>
                         <div class="input-wrapper">
                             <i class="far fa-user"></i>
-                            <input type="text" name="email" placeholder="Tu usuario" required>
+                            <input type="email" name="email" placeholder="Tu usuario" required>
                         </div>
                     </div>
 
@@ -52,11 +54,82 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="btn-primary">Iniciar Sesión</button>
+                    <button type="submit" id="btn-login-submit" class="btn-primary">Iniciar Sesión</button>
                 </form>
             </div>
         </section>
     </div>
+
+    <script>
+        (function () {
+            const form = document.getElementById('form-login-csr');
+            const alertaEl = document.getElementById('login-alerta-csr');
+            const btnSubmit = document.getElementById('btn-login-submit');
+
+            function escapeHtml(val) {
+                return String(val ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            if (!form) return;
+
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const fd = new FormData(form);
+                const payload = {
+                    email: (fd.get('email') || '').toString().trim(),
+                    contrasenia: (fd.get('contrasenia') || '').toString()
+                };
+
+                btnSubmit.disabled = true;
+                try {
+                    const response = await fetch('/api/auth/login', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const text = await response.text();
+                    let data = null;
+                    try {
+                        data = text ? JSON.parse(text) : null;
+                    } catch (_) {
+                        data = { mensaje: text };
+                    }
+
+                    if (!response.ok) {
+                        const msg = (data && (data.mensaje || data.error)) || `Error HTTP ${response.status}`;
+                        alertaEl.innerHTML = `
+                            <div style="background-color: #fee2e2; border: 1px solid #ef4444; color: #991b1b; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; display: flex; align-items: center; gap: 8px;">
+                                <i class="fas fa-exclamation-circle"></i>
+                                <span>${escapeHtml(msg)}</span>
+                            </div>
+                        `;
+                        btnSubmit.disabled = false;
+                        return;
+                    }
+
+                    const destino = data && data.id ? `/api/home/${data.id}` : '/api/home';
+                    window.location.href = destino;
+                } catch (err) {
+                    alertaEl.innerHTML = `
+                        <div style="background-color: #fee2e2; border: 1px solid #ef4444; color: #991b1b; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 13px;">
+                            <i class="fas fa-exclamation-circle"></i> No se pudo conectar con el servidor.
+                        </div>
+                    `;
+                    btnSubmit.disabled = false;
+                }
+            });
+        })();
+    </script>
 </body>
 
 </html>

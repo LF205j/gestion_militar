@@ -56,6 +56,13 @@ public class CuartelService {
                 .collect(Collectors.toList());
     }
 
+    public List<CuartelResponseDTO> listarCuartelesActivos() {
+        return repoCuarteles.findAll().stream()
+                .filter(c -> !Boolean.FALSE.equals(c.getEstado()))
+                .map(cuartelMapper::toDTO)
+                .collect(Collectors.toList());
+    }
+
     public Page<CuartelResponseDTO> listarCuartelesPaginados(Boolean estado, int page, int size, String sortBy,
             String sortDir) {
         String campo = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
@@ -67,10 +74,9 @@ public class CuartelService {
         Sort sort = "desc".equalsIgnoreCase(sortDir) ? Sort.by(campo).descending() : Sort.by(campo).ascending();
         Pageable pageable = PageRequest.of(Math.max(0, page), size > 0 ? size : 10, sort);
 
-        // Regla de Negocio: Los soldados solo pueden ver SU Cuartel asignado
+        // Regla de Negocio: Personal de nivel básico sin permiso de modificación solo ve su Cuartel asignado
         UsuarioEntity ejecutor = obtenerUsuarioLogueado();
-        if (ejecutor != null && ejecutor.getRol() != null
-                && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+        if (ejecutor != null && !ejecutor.tieneAlcanceGlobal(Recurso.CUARTEL)) {
             CuartelEntity cuartel = ejecutor.getCuartel();
             if (cuartel == null) {
                 return Page.empty(pageable);
@@ -99,10 +105,10 @@ public class CuartelService {
             throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para consultar cuarteles.");
         }
 
-        if (ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+        if (!ejecutor.tieneAlcanceGlobal(Recurso.CUARTEL)) {
             if (ejecutor.getCuartel() == null || !ejecutor.getCuartel().getId().equals(idCuartel)) {
                 throw new AccesoDenegadoException(
-                        "Acceso restringido: Como soldado solo puedes consultar tu propio cuartel asignado.");
+                        "Acceso restringido: Solo puedes consultar tu propio cuartel asignado.");
             }
         }
 

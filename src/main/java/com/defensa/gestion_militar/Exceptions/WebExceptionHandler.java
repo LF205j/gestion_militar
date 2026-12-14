@@ -1,5 +1,6 @@
 package com.defensa.gestion_militar.Exceptions;
 
+import com.defensa.gestion_militar.Controllers.WebViewController;
 import com.defensa.gestion_militar.Services.NavbarService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -7,7 +8,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.FlashMap;
@@ -17,7 +17,7 @@ import org.springframework.web.servlet.support.RequestContextUtils;
 
 import java.net.URI;
 
-@ControllerAdvice(annotations = Controller.class)
+@ControllerAdvice(assignableTypes = WebViewController.class)
 @Order(Ordered.LOWEST_PRECEDENCE)
 public class WebExceptionHandler {
 

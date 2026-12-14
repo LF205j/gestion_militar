@@ -33,15 +33,25 @@
             <form th:action="@{${targetAction != null ? targetAction : '/api/asignacion/asignar/compania'}}" method="post">
 
                 <div class="seccion-input">
-                    <label class="etiqueta-form">ID del Personal Militar</label>
-                    <input type="number" name="usuarioId" class="input-estilizado" 
-                           placeholder="Ingrese el ID del militar..." required>
+                    <label class="etiqueta-form">Personal Militar</label>
+                    <select name="usuarioId" class="input-estilizado" required>
+                        <option value="">-- Seleccione un efectivo --</option>
+                        <option th:each="u : ${usuariosDisponibles}"
+                                th:value="${u.id}"
+                                th:text="${u.nombre + ' ' + u.apellido + ' (' + #strings.replace(u.tipoUsuario, 'ROLE_', '') + ')'}">
+                        </option>
+                    </select>
                 </div>
 
                 <div class="seccion-input">
-                    <label class="etiqueta-form">ID de la Compañía Destino</label>
-                    <input type="number" name="idCompania" class="input-estilizado" 
-                           placeholder="Ingrese el ID de la compañía..." required>
+                    <label class="etiqueta-form">Compañía Destino</label>
+                    <select name="idCompania" class="input-estilizado" required>
+                        <option value="">-- Seleccione una compañía --</option>
+                        <option th:each="c : ${companiasDisponibles}"
+                                th:value="${c.id}"
+                                th:text="${c.actividadPrincipal}">
+                        </option>
+                    </select>
                 </div>
 
                 <!-- 4. Botones Reutilizables -->
