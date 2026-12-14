@@ -14,13 +14,14 @@
 <body>
 <header th:replace="~{fragments/navbar :: navbar_militar}"></header>
 
-<main class="container py-5" style="max-width: 1050px;">
+<main class="container py-5" style="max-width: 1050px;"
+      th:attr="data-solo-lectura=${#authorization.expression('hasRole(''SOLDADO'')')}">
 
     <!-- 1. Encabezado Componentizado -->
     <div th:replace="~{fragments/encabezado :: encabezado_gestion(
-        'Gestión de Servicios', 
-        'Administra las misiones, guardias y asignaciones operativas del personal.', 
-        '+ Nuevo Servicio', 
+        'Gestión de Servicios',
+        'Administra las misiones, guardias y asignaciones operativas del personal.',
+        'Nuevo Servicio',
         '/api/servicio/agregar'
     )}"></div>
 
@@ -37,64 +38,60 @@
         </div>
     </div>
 
-    <!-- 3. Barra de Filtros de Consulta (Estado y Ordenamiento) -->
+    <!-- 3. Barra de Filtros de Consulta -->
     <div class="tarjeta-filtros-consulta">
-        <form th:action="@{/api/servicio/consultar}" method="get" class="row g-3 align-items-end">
-            <!-- Filtro de Estado: Activo (1/true) / Inactivo (0/false) / Todos -->
+        <form id="form-filtros-csr" class="row g-3 align-items-end">
             <div class="col-md-4 col-sm-6">
                 <div class="filtro-control-grupo">
                     <label for="filtroEstado" class="filtro-label">
                         <i class="fa-solid fa-filter me-1"></i> Estado
                     </label>
                     <select id="filtroEstado" name="estado" class="filtro-select">
-                        <option value="" th:selected="${estado == null}">Todos los Estados</option>
-                        <option value="true" th:selected="${estado != null and estado == true}">Activos (1 / true)</option>
-                        <option value="false" th:selected="${estado != null and estado == false}">Inactivos (0 / false)</option>
+                        <option value="">Todos los Estados</option>
+                        <option value="true">Activos (1 / true)</option>
+                        <option value="false">Inactivos (0 / false)</option>
                     </select>
                 </div>
             </div>
 
-            <!-- Filtro de Ordenar Por -->
             <div class="col-md-3 col-sm-6">
                 <div class="filtro-control-grupo">
                     <label for="filtroSortBy" class="filtro-label">
                         <i class="fa-solid fa-arrow-down-a-z me-1"></i> Ordenar Por
                     </label>
                     <select id="filtroSortBy" name="sortBy" class="filtro-select">
-                        <option value="id" th:selected="${sortBy == 'id'}">Identificador (ID)</option>
-                        <option value="nombre_servicio" th:selected="${sortBy == 'nombre_servicio' or sortBy == 'nombreServicio' or sortBy == 'nombre'}">Nombre de Servicio</option>
-                        <option value="rango" th:selected="${sortBy == 'rango'}">Nivel Requerido</option>
-                        <option value="estado" th:selected="${sortBy == 'estado'}">Estado</option>
+                        <option value="id">Identificador (ID)</option>
+                        <option value="nombre_servicio">Nombre de Servicio</option>
+                        <option value="rango">Nivel / Rango</option>
+                        <option value="estado">Estado</option>
                     </select>
                 </div>
             </div>
 
-            <!-- Filtro de Dirección -->
             <div class="col-md-3 col-sm-6">
                 <div class="filtro-control-grupo">
                     <label for="filtroSortDir" class="filtro-label">
                         <i class="fa-solid fa-arrow-up-wide-short me-1"></i> Dirección
                     </label>
                     <select id="filtroSortDir" name="sortDir" class="filtro-select">
-                        <option value="asc" th:selected="${sortDir == 'asc'}">Ascendente (A-Z, 1-9)</option>
-                        <option value="desc" th:selected="${sortDir == 'desc'}">Descendente (Z-A, 9-1)</option>
+                        <option value="asc">Ascendente (A-Z, 1-9)</option>
+                        <option value="desc">Descendente (Z-A, 9-1)</option>
                     </select>
                 </div>
             </div>
 
-            <!-- Botones Filtrar y Limpiar -->
             <div class="col-md-2 col-sm-6 d-flex gap-2">
                 <button type="submit" class="btn-filtro-aplicar flex-grow-1" title="Aplicar filtros">
                     <i class="fa-solid fa-magnifying-glass"></i> Filtrar
                 </button>
-                <a th:href="@{/api/servicio/consultar}" class="btn-filtro-limpiar" title="Restablecer filtros">
+                <button type="button" id="btn-limpiar-csr" class="btn-filtro-limpiar" title="Restablecer filtros">
                     <i class="fa-solid fa-rotate-left"></i>
-                </a>
+                </button>
             </div>
         </form>
     </div>
 
-    <!-- 4. Tabla Moderna SaaS -->
+    <!-- 4. Tabla Moderna SaaS (poblada por fetch('/api/v1/servicios') en JSON) -->
     <div class="tarjeta-tabla-saas">
         <div class="table-responsive">
             <table class="tabla-moderna">
@@ -107,46 +104,56 @@
                         <th class="text-end pe-4">Acciones</th>
                     </tr>
                 </thead>
-                <tbody>
-                    <tr th:each="s : ${servicios.content}">
-                        <td class="ps-4">
-                            <span class="fw-bold text-dark fs-6" th:text="${s.nombreServicio}"></span>
-                            <br><small class="text-muted" th:text="'ID: #' + ${s.id}"></small>
-                        </td>
-                        <td class="text-secondary" th:text="${s.descripcionServicio}"></td>
-                        <td>
-                            <span th:if="${s.rango == 3}" class="badge bg-danger">Nivel 3 (Oficial)</span>
-                            <span th:if="${s.rango == 2}" class="badge bg-warning text-dark">Nivel 2 (Suboficial)</span>
-                            <span th:if="${s.rango == 1}" class="badge bg-info text-dark">Nivel 1 (Soldado)</span>
-                            <span th:if="${s.rango != 1 and s.rango != 2 and s.rango != 3}" 
-                                  class="badge-pildora-gray" th:text="'Nivel ' + ${s.rango}"></span>
-                        </td>
-                        <!-- Badge de Estado (Activo 1 / Inactivo 0) -->
-                        <td th:replace="~{fragments/table :: badge_estado(${s.estado})}"></td>
-                        <!-- Columna de Acciones (Editar, Baja Lógica, Reactivar) -->
-                        <td class="pe-4" th:replace="~{fragments/table :: columna_acciones_estado(
-                            '/api/servicio/editar?id=' + ${s.id}, 
-                            '/api/servicio/eliminar?id=' + ${s.id},
-                            '/api/servicio/reactivar?id=' + ${s.id},
-                            ${s.estado}
-                        )}"></td>
-                    </tr>
-                    <tr th:if="${servicios.empty}" 
-                        th:replace="~{fragments/table :: fila_vacia(5, 'No se encontraron servicios registrados con los criterios seleccionados.')}">
-                    </tr>
-                </tbody>
+                <tbody id="tabla-body-csr"></tbody>
             </table>
         </div>
 
-        <!-- 5. Barra de Paginación SaaS -->
-        <div th:replace="~{fragments/paginacion :: barra_paginacion(${servicios}, '/api/servicio/consultar', ${estado}, ${sortBy}, ${sortDir})}"></div>
+        <div id="paginacion-csr"></div>
     </div>
 
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/gestion-csr.js}"></script>
 <script>
-    lucide.createIcons();
+    document.addEventListener('DOMContentLoaded', function () {
+        const soloLectura = document.querySelector('main')?.dataset.soloLectura === 'true';
+
+        function renderBadgeRango(rango) {
+            if (rango === 3) return `<span class="badge bg-danger">Nivel 3 (Oficial)</span>`;
+            if (rango === 2) return `<span class="badge bg-warning text-dark">Nivel 2 (Suboficial)</span>`;
+            if (rango === 1) return `<span class="badge bg-info text-dark">Nivel 1 (Soldado)</span>`;
+            return `<span class="badge-pildora-gray">Nivel ${GestionCSR.escapeHtml(rango)}</span>`;
+        }
+
+        GestionCSR.initTablaCrud({
+            apiEndpoint: '/api/v1/servicios',
+            colspan: 5,
+            emptyMessage: 'No se encontraron servicios registrados con los criterios seleccionados.',
+            renderRow: function (s) {
+                return `
+                    <tr>
+                        <td class="ps-4">
+                            <span class="fw-bold text-dark fs-6">${GestionCSR.escapeHtml(s.nombreServicio)}</span>
+                            <br><small class="text-muted">ID: #${GestionCSR.escapeHtml(s.id)}</small>
+                        </td>
+                        <td class="text-secondary">${GestionCSR.escapeHtml(s.descripcionServicio)}</td>
+                        <td>${renderBadgeRango(s.rango)}</td>
+                        <td>${GestionCSR.renderBadgeEstado(s.estado)}</td>
+                        <td class="text-end text-nowrap pe-4" style="width: 110px;">
+                            ${GestionCSR.renderAccionesEstado({
+                                id: s.id,
+                                estado: s.estado,
+                                soloLectura,
+                                editarUrl: `/api/servicio/editar?id=${s.id}`,
+                                eliminarUrl: `/api/servicio/eliminar?id=${s.id}`
+                            })}
+                        </td>
+                    </tr>
+                `;
+            }
+        });
+    });
 </script>
 </body>
 </html>

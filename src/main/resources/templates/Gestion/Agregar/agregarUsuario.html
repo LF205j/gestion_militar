@@ -55,9 +55,10 @@
                 <div class="seccion-input">
                     <label class="etiqueta-form">Rango / Rol Jerárquico</label>
                     <select th:field="*{tipoUsuario}" class="input-estilizado" required>
-                        <option value="ROLE_SOLDADO">Soldado (Jerarquía 1)</option>
-                        <option value="ROLE_SUBOFICIAL">Suboficial (Jerarquía 2)</option>
-                        <option value="ROLE_OFICIAL">Oficial (Jerarquía 3)</option>
+                        <option th:each="rol : ${rolesDisponibles}"
+                                th:value="${rol.nombre}"
+                                th:text="${#strings.replace(rol.nombre, 'ROLE_', '') + ' (Jerarquía ' + rol.nivelJerarquia + ')'}">
+                        </option>
                     </select>
                 </div>
 

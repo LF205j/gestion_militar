@@ -12,49 +12,20 @@
 </head>
 
 <body>
-    <header th:replace="fragments/navbar :: navbar_militar"></header>
+    <header th:replace="~{fragments/navbar :: navbar_militar}"></header>
 
-    <main class="dashboard-container">
+    <main class="dashboard-container" th:attr="data-usuario-id=${usuarioId}">
 
-        <div class="profile-card" th:if="${usuario != null}">
-            <div class="profile-header">
-                <div class="profile-avatar">
-                    <i data-lucide="user"></i>
-                </div>
-                <div class="profile-title">
-                    <h1 th:text="${usuario.nombre + ' ' + usuario.apellido}">Nombre del Soldado</h1>
-                    <span class="badge-rank" th:text="${usuario.tipoUsuario}">RANGO</span>
-                </div>
-            </div>
+        <div id="alertas-csr"></div>
 
-            <div class="profile-body">
-                <div class="info-box">
-                    <h3><i data-lucide="mail"></i> Correo Electrónico</h3>
-                    <p th:text="${usuario.email}">email@ejemplo.com</p>
-                </div>
-
-                <div class="info-box destacado">
-                    <h3><i data-lucide="shield-half"></i> Cuerpo Militar</h3>
-                    <p th:text="${usuario.nombreCuerpo}">Nombre del Cuerpo</p>
-                </div>
-
-                <div class="info-box">
-                    <h3><i data-lucide="home"></i> Cuartel Asignado</h3>
-                    <p th:text="${usuario.nombreCuartel}">Nombre del Cuartel</p>
-                </div>
-
-                <div class="info-box">
-                    <h3><i data-lucide="users"></i> Compañía</h3>
-                    <p th:text="${usuario.nombreCompania}">Nombre de la Compañía</p>
-                </div>
+        <!-- Ficha del Militar (poblada por fetch('/api/v1/home/{id}') en JSON) -->
+        <div id="home-perfil-csr">
+            <div class="profile-card" style="padding: 36px; text-align: center; color: #64748b;">
+                Cargando ficha del personal militar...
             </div>
         </div>
 
-        <div class="profile-card" th:if="${usuario == null}" style="padding: 40px; text-align: center;">
-            <h2><i data-lucide="alert-triangle" style="color: #e74c3c;"></i> Ficha no encontrada</h2>
-            <p>No se pudieron cargar los datos del personal militar. Por favor, vuelve a iniciar sesión.</p>
-        </div>
-
+        <!-- Historial de Servicios (poblado por fetch('/api/v1/home/{id}') en JSON) -->
         <div class="profile-card" style="margin-top: 20px;">
             <div class="profile-header"
                 style="background-color: #34495e; color: white; padding: 15px 30px; border-radius: 8px 8px 0 0;">
@@ -63,66 +34,23 @@
                 </h2>
             </div>
 
-            <div class="profile-body"
+            <div id="home-servicios-csr" class="profile-body"
                 style="background: white; padding: 20px; border: 1px solid #ddd; border-top: none; border-radius: 0 0 8px 8px;">
-
-                <p th:if="${#lists.isEmpty(servicios)}" style="text-align: center; color: #7f8c8d; margin: 20px 0;">
-                    <i data-lucide="info" style="vertical-align: middle; margin-right: 5px;"></i>
-                    Este usuario no tiene servicios asignados actualmente.
+                <p style="text-align: center; color: #7f8c8d; margin: 20px 0;">
+                    Cargando historial de servicios...
                 </p>
-
-                <table th:if="${not #lists.isEmpty(servicios)}" style="width: 100%; border-collapse: collapse;">
-                    <thead>
-                        <tr style="text-align: left; border-bottom: 2px solid #ecf0f1;">
-                            <th style="padding: 12px; color: #2c3e50;">Nombre del Servicio</th>
-                            <th style="padding: 12px; color: #2c3e50;">Fecha</th>
-                            <th style="padding: 12px; color: #2c3e50; text-align: right;">Estado / Acción</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr th:each="rs : ${servicios}"
-                            style="border-bottom: 1px solid #eee; transition: background 0.2s;"
-                            onmouseover="this.style.backgroundColor='#f9f9f9'"
-                            onmouseout="this.style.backgroundColor='transparent'">
-
-                            <td th:text="${rs.nombreServicio}" style="padding: 12px; color: #34495e; font-weight: 500;">
-                                Servicio</td>
-                            <td th:text="${rs.fecha}" style="padding: 12px; color: #7f8c8d;">00/00/0000</td>
-
-                            <td style="padding: 12px; text-align: right;">
-                                <span th:if="${rs.realizado}"
-                                    style="background: #27ae60; color: white; padding: 4px 10px; border-radius: 12px; font-size: 0.85rem;">
-                                    Realizado
-                                </span>
-
-                                <div th:unless="${rs.realizado}"
-                                    style="display: flex; flex-direction: column; align-items: flex-end; gap: 5px;">
-                                    <span
-                                        style="background: #f1c40f; color: #2c3e50; padding: 4px 10px; border-radius: 12px; font-size: 0.85rem;">
-                                        Pendiente
-                                    </span>
-
-                                    <form th:action="@{/api/home/servicio/completar/{id}(id=${rs.idRealizaServicio})}"
-                                        method="post">
-                                        <input type="hidden" name="usuarioId" th:value="${usuario.id}">
-                                        <button type="submit"
-                                            style="background: #3498db; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.75rem; display: flex; align-items: center; gap: 4px;">
-                                            <i data-lucide="check-circle" style="width: 12px; height: 12px;"></i>
-                                            Completar
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
             </div>
         </div>
 
     </main>
 
+    <script th:src="@{/js/gestion-csr.js}"></script>
     <script>
-        lucide.createIcons();
+        document.addEventListener('DOMContentLoaded', function () {
+            const mainEl = document.querySelector('main[data-usuario-id]');
+            const usuarioId = mainEl ? mainEl.getAttribute('data-usuario-id') : null;
+            GestionCSR.initHome(usuarioId);
+        });
     </script>
 </body>
 

@@ -111,7 +111,7 @@ public class CuartelService {
                 .orElseThrow(() -> new RecursosNoEncontradoException("Cuartel no encontrado con ID: " + idCuartel));
     }
 
-    public void eliminarCuartel(Long idAdmin, Long idCuartel) {
+    public CuartelResponseDTO eliminarCuartel(Long idAdmin, Long idCuartel) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
@@ -136,10 +136,10 @@ public class CuartelService {
         CuartelEntity cuartel = repoCuarteles.findById(idCuartel)
                 .orElseThrow(() -> new RecursosNoEncontradoException("El cuartel que desea borrar ya no existe."));
         cuartel.setEstado(false);
-        repoCuarteles.save(cuartel);
+        return cuartelMapper.toDTO(repoCuarteles.save(cuartel));
     }
 
-    public void reactivarCuartel(Long idAdmin, Long idCuartel) {
+    public CuartelResponseDTO reactivarCuartel(Long idAdmin, Long idCuartel) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
@@ -150,10 +150,10 @@ public class CuartelService {
         CuartelEntity cuartel = repoCuarteles.findById(idCuartel)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Cuartel no encontrado con ID: " + idCuartel));
         cuartel.setEstado(true);
-        repoCuarteles.save(cuartel);
+        return cuartelMapper.toDTO(repoCuarteles.save(cuartel));
     }
 
-    public void guardarCuartel(Long idAdmin, CuartelRequestDTO dto) {
+    public CuartelResponseDTO guardarCuartel(Long idAdmin, CuartelRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
@@ -171,7 +171,7 @@ public class CuartelService {
         }
 
         CuartelEntity entidad = cuartelMapper.toEntity(dto);
-        repoCuarteles.save(entidad);
+        return cuartelMapper.toDTO(repoCuarteles.save(entidad));
     }
 
     public CuartelResponseDTO obtenerCuartel(Long id) {
@@ -180,7 +180,7 @@ public class CuartelService {
         return cuartelMapper.toDTO(entidad);
     }
 
-    public void editarCuartel(Long idAdmin, Long idCuartel, CuartelRequestDTO dto) {
+    public CuartelResponseDTO editarCuartel(Long idAdmin, Long idCuartel, CuartelRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
@@ -196,6 +196,6 @@ public class CuartelService {
                 .orElseThrow(() -> new RecursosNoEncontradoException("Cuartel no encontrado"));
 
         cuartelMapper.updateEntity(cuartelExistente, dto);
-        repoCuarteles.save(cuartelExistente);
+        return cuartelMapper.toDTO(repoCuarteles.save(cuartelExistente));
     }
 }

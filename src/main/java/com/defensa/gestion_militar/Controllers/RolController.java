@@ -34,21 +34,8 @@ public class RolController {
     // ==========================================
 
     @GetMapping("/consultar")
-    public String consultarRoles(
-            @RequestParam(value = "page", defaultValue = "0") int page,
-            @RequestParam(value = "estado", required = false) Boolean estado,
-            @RequestParam(value = "sortBy", defaultValue = "id") String sortBy,
-            @RequestParam(value = "sortDir", defaultValue = "asc") String sortDir,
-            Model model) {
-        UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        var roles = rolService.listarRolesPaginados(usuario.getId(), estado, page, 10, sortBy, sortDir);
-        model.addAttribute("roles", roles);
-        model.addAttribute("estado", estado);
-        model.addAttribute("sortBy", sortBy);
-        model.addAttribute("sortDir", sortDir);
-        model.addAttribute("urlBase", "/api/rol/consultar");
-        model.addAttribute("targetAction", "/api/rol/consultar");
-        model.addAttribute("rolDto", new RolResponseDTO());
+    public String consultarRoles() {
+        // Esqueleto HTML (CSR): la tabla y paginación cargan JSON vía fetch('/api/v1/roles')
         return "Gestion/Consultar/consultarRol";
     }
 

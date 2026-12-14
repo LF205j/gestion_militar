@@ -1,18 +1,22 @@
 package com.defensa.gestion_militar.Services;
 
 import com.defensa.gestion_militar.DTOs.Request.AsignacionServicioRequestDTO;
+import com.defensa.gestion_militar.DTOs.Response.ServicioHistorialDTO;
+import com.defensa.gestion_militar.DTOs.Response.UsuarioResponseDTO;
 import com.defensa.gestion_militar.Entity.*;
 import com.defensa.gestion_militar.Enum.Accion;
 import com.defensa.gestion_militar.Enum.Recurso;
 import com.defensa.gestion_militar.Exceptions.AccesoDenegadoException;
 import com.defensa.gestion_militar.Exceptions.RecursosNoEncontradoException;
 import com.defensa.gestion_militar.Exceptions.ReglaNegocioException;
+import com.defensa.gestion_militar.Mappers.UsuarioMapper;
 import com.defensa.gestion_militar.Repositorios.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class AsignacionService {
@@ -29,6 +33,8 @@ public class AsignacionService {
     private Repo_Servicios repoServicio;
     @Autowired
     private Repo_RealizarServicio repoRealizarServicio;
+    @Autowired
+    private UsuarioMapper usuarioMapper;
 
     private void validarJerarquiaAsignacion(UsuarioEntity ejecutor, UsuarioEntity usuarioDestino) {
         if (ejecutor.getRol() != null && usuarioDestino.getRol() != null) {
@@ -57,7 +63,7 @@ public class AsignacionService {
         }
     }
 
-    public void AsignarCuartel(Long idOficialLogueado, Long idUsuario, Long idCuartel) {
+    public UsuarioResponseDTO AsignarCuartel(Long idOficialLogueado, Long idUsuario, Long idCuartel) {
         UsuarioEntity ejecutor = repoUsuario.findById(idOficialLogueado)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Oficial ejecutor no encontrado"));
 
@@ -78,10 +84,10 @@ public class AsignacionService {
                 .orElseThrow(() -> new RecursosNoEncontradoException("Cuartel de destino no encontrado"));
 
         usuario.setCuartel(cuartel);
-        repoUsuario.save(usuario);
+        return usuarioMapper.toDTO(repoUsuario.save(usuario));
     }
 
-    public void AsignarCompania(Long idAdmin, Long idUsuario, Long idCompania) {
+    public UsuarioResponseDTO AsignarCompania(Long idAdmin, Long idUsuario, Long idCompania) {
         UsuarioEntity ejecutor = repoUsuario.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Oficial ejecutor no encontrado"));
 
@@ -103,14 +109,14 @@ public class AsignacionService {
                 .orElseThrow(() -> new RecursosNoEncontradoException("Compañía de destino no encontrada"));
 
         usuario.setCompania(compania);
-        repoUsuario.save(usuario);
+        return usuarioMapper.toDTO(repoUsuario.save(usuario));
     }
 
-    public void asignarCompaniaSuboficial(Long idEjecutor, Long idUser, Long idCompania) {
-        AsignarCompania(idEjecutor, idUser, idCompania);
+    public UsuarioResponseDTO asignarCompaniaSuboficial(Long idEjecutor, Long idUser, Long idCompania) {
+        return AsignarCompania(idEjecutor, idUser, idCompania);
     }
 
-    public void AsignarCuerpo(Long idAdmin, Long idUsuario, Long idCuerpo) {
+    public UsuarioResponseDTO AsignarCuerpo(Long idAdmin, Long idUsuario, Long idCuerpo) {
         UsuarioEntity ejecutor = repoUsuario.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Oficial ejecutor no encontrado"));
 
@@ -131,10 +137,10 @@ public class AsignacionService {
                 .orElseThrow(() -> new RecursosNoEncontradoException("Cuerpo de destino no encontrado"));
 
         usuario.setCuerpo(cuerpo);
-        repoUsuario.save(usuario);
+        return usuarioMapper.toDTO(repoUsuario.save(usuario));
     }
 
-    public void AsignarServicio(Long idAdmin, Long idUsuario, Long idServicio) {
+    public ServicioHistorialDTO AsignarServicio(Long idAdmin, Long idUsuario, Long idServicio) {
         UsuarioEntity ejecutor = repoUsuario.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Oficial ejecutor no encontrado"));
 
@@ -170,10 +176,15 @@ public class AsignacionService {
         realizaServicio.setServicio(servicio);
         realizaServicio.setFechaRealizacion(LocalDate.now());
 
-        repoRealizarServicio.save(realizaServicio);
+        RealizaServicioEntity guardado = repoRealizarServicio.save(realizaServicio);
+        return new ServicioHistorialDTO(
+                guardado.getId(),
+                servicio.getNombre_servicio(),
+                guardado.isRealizado(),
+                guardado.getFechaRealizacion());
     }
 
-    public void asignarServicioConDTO(Long idAdmin, AsignacionServicioRequestDTO dto) {
+    public ServicioHistorialDTO asignarServicioConDTO(Long idAdmin, AsignacionServicioRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuario.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Oficial ejecutor no encontrado"));
 
@@ -212,10 +223,21 @@ public class AsignacionService {
         realizaServicio.setFechaRealizacion(dto.fechaRealizacion() != null ? dto.fechaRealizacion() : LocalDate.now());
         realizaServicio.setObservaciones(dto.observaciones());
 
-        repoRealizarServicio.save(realizaServicio);
+        RealizaServicioEntity guardado = repoRealizarServicio.save(realizaServicio);
+        return new ServicioHistorialDTO(
+                guardado.getId(),
+                servicio.getNombre_servicio(),
+                guardado.isRealizado(),
+                guardado.getFechaRealizacion());
     }
 
-    public void ReasignarCuartel(Long idNuevoCuartel, Long idViejoCuartel) {
+    public List<UsuarioResponseDTO> ReasignarCuartel(Long idEjecutor, Long idNuevoCuartel, Long idViejoCuartel) {
+        UsuarioEntity ejecutor = repoUsuario.findById(idEjecutor)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
+        if (!ejecutor.tienePermiso(Recurso.CUARTEL, Accion.MODIFICAR)) {
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para reasignar cuarteles.");
+        }
+
         CuartelEntity cuartelDestino = repoCuartel.findById(idNuevoCuartel)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Cuartel no encontrado"));
 
@@ -226,10 +248,18 @@ public class AsignacionService {
         for (UsuarioEntity usuario : usuarios) {
             usuario.setCuartel(cuartelDestino);
         }
-        repoUsuario.saveAll(usuarios);
+        return repoUsuario.saveAll(usuarios).stream()
+                .map(usuarioMapper::toDTO)
+                .collect(Collectors.toList());
     }
 
-    public void ReasignarCuerpo(Long idNuevoCuerpo, Long idViejoCuerpo) {
+    public List<UsuarioResponseDTO> ReasignarCuerpo(Long idEjecutor, Long idNuevoCuerpo, Long idViejoCuerpo) {
+        UsuarioEntity ejecutor = repoUsuario.findById(idEjecutor)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
+        if (!ejecutor.tienePermiso(Recurso.CUERPO, Accion.MODIFICAR)) {
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para reasignar cuerpos.");
+        }
+
         CuerpoEntity cuerpoDestino = repoCuerpo.findById(idNuevoCuerpo)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Cuerpo no encontrado"));
 
@@ -240,10 +270,18 @@ public class AsignacionService {
         for (UsuarioEntity usuario : usuarios) {
             usuario.setCuerpo(cuerpoDestino);
         }
-        repoUsuario.saveAll(usuarios);
+        return repoUsuario.saveAll(usuarios).stream()
+                .map(usuarioMapper::toDTO)
+                .collect(Collectors.toList());
     }
 
-    public void ReasignarCompania(Long idNuevoCompania, Long idViejoCompania) {
+    public List<UsuarioResponseDTO> ReasignarCompania(Long idEjecutor, Long idNuevoCompania, Long idViejoCompania) {
+        UsuarioEntity ejecutor = repoUsuario.findById(idEjecutor)
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
+        if (!ejecutor.tienePermiso(Recurso.COMPANIA, Accion.MODIFICAR)) {
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para reasignar compañías.");
+        }
+
         CompaniaEntity companiaDestino = repoCompania.findById(idNuevoCompania)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Compania no encontrada"));
 
@@ -254,6 +292,8 @@ public class AsignacionService {
         for (UsuarioEntity usuario : usuarios) {
             usuario.setCompania(companiaDestino);
         }
-        repoUsuario.saveAll(usuarios);
+        return repoUsuario.saveAll(usuarios).stream()
+                .map(usuarioMapper::toDTO)
+                .collect(Collectors.toList());
     }
 }

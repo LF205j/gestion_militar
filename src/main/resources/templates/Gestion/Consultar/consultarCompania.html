@@ -14,13 +14,14 @@
 <body>
 <header th:replace="~{fragments/navbar :: navbar_militar}"></header>
 
-<main class="container py-5" style="max-width: 1050px;">
+<main class="container py-5" style="max-width: 1050px;"
+      th:attr="data-solo-lectura=${#authorization.expression('hasRole(''SOLDADO'')')}">
 
     <!-- 1. Encabezado Componentizado -->
     <div th:replace="~{fragments/encabezado :: encabezado_gestion(
-        'Gestión de Compañías', 
-        'Administra las compañías y unidades tácticas del ejército.', 
-        '+ Nueva Compañía', 
+        'Gestión de Compañías',
+        'Administra las compañías y unidades tácticas del ejército.',
+        'Nueva Compañía',
         '/api/compania/agregar'
     )}"></div>
 
@@ -37,63 +38,59 @@
         </div>
     </div>
 
-    <!-- 3. Barra de Filtros de Consulta (Estado y Ordenamiento) -->
+    <!-- 3. Barra de Filtros de Consulta -->
     <div class="tarjeta-filtros-consulta">
-        <form th:action="@{/api/compania/consultar}" method="get" class="row g-3 align-items-end">
-            <!-- Filtro de Estado: Activo (1/true) / Inactivo (0/false) / Todos -->
+        <form id="form-filtros-csr" class="row g-3 align-items-end">
             <div class="col-md-4 col-sm-6">
                 <div class="filtro-control-grupo">
                     <label for="filtroEstado" class="filtro-label">
                         <i class="fa-solid fa-filter me-1"></i> Estado
                     </label>
                     <select id="filtroEstado" name="estado" class="filtro-select">
-                        <option value="" th:selected="${estado == null}">Todos los Estados</option>
-                        <option value="true" th:selected="${estado != null and estado == true}">Activos (1 / true)</option>
-                        <option value="false" th:selected="${estado != null and estado == false}">Inactivos (0 / false)</option>
+                        <option value="">Todos los Estados</option>
+                        <option value="true">Activos (1 / true)</option>
+                        <option value="false">Inactivos (0 / false)</option>
                     </select>
                 </div>
             </div>
 
-            <!-- Filtro de Ordenar Por -->
             <div class="col-md-3 col-sm-6">
                 <div class="filtro-control-grupo">
                     <label for="filtroSortBy" class="filtro-label">
                         <i class="fa-solid fa-arrow-down-a-z me-1"></i> Ordenar Por
                     </label>
                     <select id="filtroSortBy" name="sortBy" class="filtro-select">
-                        <option value="id" th:selected="${sortBy == 'id'}">Código (ID)</option>
-                        <option value="actividad_principal" th:selected="${sortBy == 'actividad_principal' or sortBy == 'actividadPrincipal' or sortBy == 'actividad'}">Actividad Principal</option>
-                        <option value="estado" th:selected="${sortBy == 'estado'}">Estado</option>
+                        <option value="id">Identificador (ID)</option>
+                        <option value="actividad_principal">Actividad Principal</option>
+                        <option value="estado">Estado</option>
                     </select>
                 </div>
             </div>
 
-            <!-- Filtro de Dirección -->
             <div class="col-md-3 col-sm-6">
                 <div class="filtro-control-grupo">
                     <label for="filtroSortDir" class="filtro-label">
                         <i class="fa-solid fa-arrow-up-wide-short me-1"></i> Dirección
                     </label>
                     <select id="filtroSortDir" name="sortDir" class="filtro-select">
-                        <option value="asc" th:selected="${sortDir == 'asc'}">Ascendente (A-Z, 1-9)</option>
-                        <option value="desc" th:selected="${sortDir == 'desc'}">Descendente (Z-A, 9-1)</option>
+                        <option value="asc">Ascendente (A-Z, 1-9)</option>
+                        <option value="desc">Descendente (Z-A, 9-1)</option>
                     </select>
                 </div>
             </div>
 
-            <!-- Botones Filtrar y Limpiar -->
             <div class="col-md-2 col-sm-6 d-flex gap-2">
                 <button type="submit" class="btn-filtro-aplicar flex-grow-1" title="Aplicar filtros">
                     <i class="fa-solid fa-magnifying-glass"></i> Filtrar
                 </button>
-                <a th:href="@{/api/compania/consultar}" class="btn-filtro-limpiar" title="Restablecer filtros">
+                <button type="button" id="btn-limpiar-csr" class="btn-filtro-limpiar" title="Restablecer filtros">
                     <i class="fa-solid fa-rotate-left"></i>
-                </a>
+                </button>
             </div>
         </form>
     </div>
 
-    <!-- 4. Tabla Moderna SaaS -->
+    <!-- 4. Tabla Moderna SaaS (poblada por fetch('/api/v1/companias') en JSON) -->
     <div class="tarjeta-tabla-saas">
         <div class="table-responsive">
             <table class="tabla-moderna">
@@ -105,40 +102,48 @@
                         <th class="text-end pe-4">Acciones</th>
                     </tr>
                 </thead>
-                <tbody>
-                    <tr th:each="c : ${companias.content}">
-                        <td class="ps-4">
-                            <span class="badge-pildora-gray fw-bold" th:text="'#' + ${c.id}"></span>
-                        </td>
-                        <td>
-                            <span class="fw-bold text-dark fs-6" th:text="${c.actividadPrincipal}"></span>
-                        </td>
-                        <!-- Badge de Estado (Activo 1 / Inactivo 0) -->
-                        <td th:replace="~{fragments/table :: badge_estado(${c.estado})}"></td>
-                        <!-- Columna de Acciones (Editar, Baja Lógica, Reactivar) -->
-                        <td class="pe-4" th:replace="~{fragments/table :: columna_acciones_estado(
-                            '/api/compania/editar?id=' + ${c.id}, 
-                            '/api/compania/eliminar?id=' + ${c.id},
-                            '/api/compania/reactivar?id=' + ${c.id},
-                            ${c.estado}
-                        )}"></td>
-                    </tr>
-                    <tr th:if="${companias.empty}" 
-                        th:replace="~{fragments/table :: fila_vacia(4, 'No se encontraron compañías militares registradas con los criterios seleccionados.')}">
-                    </tr>
-                </tbody>
+                <tbody id="tabla-body-csr"></tbody>
             </table>
         </div>
 
-        <!-- 5. Barra de Paginación SaaS -->
-        <div th:replace="~{fragments/paginacion :: barra_paginacion(${companias}, '/api/compania/consultar', ${estado}, ${sortBy}, ${sortDir})}"></div>
+        <div id="paginacion-csr"></div>
     </div>
 
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/gestion-csr.js}"></script>
 <script>
-    lucide.createIcons();
+    document.addEventListener('DOMContentLoaded', function () {
+        const soloLectura = document.querySelector('main')?.dataset.soloLectura === 'true';
+        GestionCSR.initTablaCrud({
+            apiEndpoint: '/api/v1/companias',
+            colspan: 4,
+            emptyMessage: 'No se encontraron compañías militares registradas con los criterios seleccionados.',
+            renderRow: function (c) {
+                return `
+                    <tr>
+                        <td class="ps-4">
+                            <span class="badge-pildora-gray fw-bold">#${GestionCSR.escapeHtml(c.id)}</span>
+                        </td>
+                        <td>
+                            <span class="fw-bold text-dark fs-6">${GestionCSR.escapeHtml(c.actividadPrincipal)}</span>
+                        </td>
+                        <td>${GestionCSR.renderBadgeEstado(c.estado)}</td>
+                        <td class="text-end text-nowrap pe-4" style="width: 110px;">
+                            ${GestionCSR.renderAccionesEstado({
+                                id: c.id,
+                                estado: c.estado,
+                                soloLectura,
+                                editarUrl: `/api/compania/editar?id=${c.id}`,
+                                eliminarUrl: `/api/compania/eliminar?id=${c.id}`
+                            })}
+                        </td>
+                    </tr>
+                `;
+            }
+        });
+    });
 </script>
 </body>
 </html>

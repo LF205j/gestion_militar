@@ -18,24 +18,25 @@
 
     <!-- 1. Encabezado Componentizado Blanco -->
     <div th:replace="~{fragments/encabezado :: encabezado_gestion(
-        'Gestión de Roles y Permisos (RBAC)', 
-        'Consulte los roles configurados y asigne permisos de acceso al personal militar.', 
-        '+ Crear Nuevo Rol', 
+        'Gestión de Roles y Permisos (RBAC)',
+        'Consulte los roles configurados y asigne permisos de acceso al personal militar.',
+        'Crear Nuevo Rol',
         '/api/rol/agregar'
     )}"></div>
 
     <!-- 2. Alertas del Sistema -->
     <div th:replace="~{fragments/alertas :: alertas_sistema}"></div>
 
-    <!-- Buscador Rápido por ID -->
+    <!-- Buscador Rápido por ID (fetch('/api/v1/roles/{id}') en JSON) -->
     <div class="card shadow-sm border-0 mb-4">
         <div class="card-body p-4">
             <h5 class="card-title fw-bold mb-3 fs-6 text-uppercase text-secondary">
                 <i class="fa-solid fa-magnifying-glass me-1"></i> Búsqueda Rápida de Rol por ID
             </h5>
-            <form th:action="@{${targetAction}}" th:object="${rolDto}" method="post" class="row g-3">
+            <form id="form-buscar-rol-id" class="row g-3">
                 <div class="col-md-9">
-                    <input type="number" th:field="*{id}" class="form-control form-control-lg fs-6" placeholder="Ingrese el ID del rol (ej: 1, 2, 3...)" required>
+                    <input type="number" id="input-buscar-rol-id" class="form-control form-control-lg fs-6"
+                           placeholder="Ingrese el ID del rol (ej: 1, 2, 3...)" required>
                 </div>
                 <div class="col-md-3">
                     <button type="submit" class="btn btn-dark btn-lg w-100 fs-6 fw-semibold">
@@ -47,98 +48,68 @@
     </div>
 
     <!-- Ficha Detallada si se buscó uno específico -->
-    <div th:if="${rolEncontrado != null}" class="card shadow-sm border-0 border-start border-primary border-4 mb-4">
-        <div class="card-body p-4">
-            <div class="d-flex justify-content-between align-items-start mb-3">
-                <div>
-                    <span class="badge bg-secondary mb-1">ID: #<span th:text="${rolEncontrado.id}"></span></span>
-                    <h3 class="h4 fw-bold text-dark mb-1" th:text="${rolEncontrado.nombre}"></h3>
-                    <p class="text-muted mb-0">
-                        Nivel de Jerarquía Militar: <strong th:text="${rolEncontrado.nivelJerarquia}"></strong>
-                    </p>
-                </div>
-                <a th:href="@{'/api/rol/editar/' + ${rolEncontrado.id}}" class="btn btn-outline-primary btn-sm">
-                    <i class="fa-solid fa-pen-to-square me-1"></i> Editar Permisos
-                </a>
-            </div>
+    <div id="ficha-rol-encontrado"></div>
 
-            <h6 class="fw-bold text-secondary text-uppercase small mb-2">Permisos asignados:</h6>
-            <div class="d-flex flex-wrap gap-1">
-                <span th:each="permiso : ${rolEncontrado.nombresPermisos}"
-                      class="badge bg-light text-dark border py-1 px-2"
-                      style="font-size: 0.8rem;"
-                      th:text="${permiso}"></span>
-                <span th:if="${#lists.isEmpty(rolEncontrado.nombresPermisos)}" class="text-muted small">
-                    Sin permisos asignados actualmente.
-                </span>
-            </div>
-        </div>
-    </div>
-
-    <!-- Barra de Filtros de Consulta (Estado y Ordenamiento) -->
+    <!-- Barra de Filtros de Consulta -->
     <div class="tarjeta-filtros-consulta">
-        <form th:action="@{/api/rol/consultar}" method="get" class="row g-3 align-items-end">
-            <!-- Filtro de Estado: Activo (1/true) / Inactivo (0/false) / Todos -->
+        <form id="form-filtros-csr" class="row g-3 align-items-end">
             <div class="col-md-4 col-sm-6">
                 <div class="filtro-control-grupo">
                     <label for="filtroEstado" class="filtro-label">
                         <i class="fa-solid fa-filter me-1"></i> Estado
                     </label>
                     <select id="filtroEstado" name="estado" class="filtro-select">
-                        <option value="" th:selected="${estado == null}">Todos los Estados</option>
-                        <option value="true" th:selected="${estado != null and estado == true}">Activos (1 / true)</option>
-                        <option value="false" th:selected="${estado != null and estado == false}">Inactivos (0 / false)</option>
+                        <option value="">Todos los Estados</option>
+                        <option value="true">Activos (1 / true)</option>
+                        <option value="false">Inactivos (0 / false)</option>
                     </select>
                 </div>
             </div>
 
-            <!-- Filtro de Ordenar Por -->
             <div class="col-md-3 col-sm-6">
                 <div class="filtro-control-grupo">
                     <label for="filtroSortBy" class="filtro-label">
                         <i class="fa-solid fa-arrow-down-a-z me-1"></i> Ordenar Por
                     </label>
                     <select id="filtroSortBy" name="sortBy" class="filtro-select">
-                        <option value="id" th:selected="${sortBy == 'id'}">Identificador (ID)</option>
-                        <option value="nombre" th:selected="${sortBy == 'nombre' or sortBy == 'nombreRol'}">Nombre del Rol</option>
-                        <option value="nivelJerarquia" th:selected="${sortBy == 'nivelJerarquia' or sortBy == 'jerarquia' or sortBy == 'nivel'}">Nivel de Jerarquía</option>
-                        <option value="estado" th:selected="${sortBy == 'estado'}">Estado</option>
+                        <option value="id">Identificador (ID)</option>
+                        <option value="nombre">Nombre del Rol</option>
+                        <option value="nivelJerarquia">Nivel de Jerarquía</option>
+                        <option value="estado">Estado</option>
                     </select>
                 </div>
             </div>
 
-            <!-- Filtro de Dirección -->
             <div class="col-md-3 col-sm-6">
                 <div class="filtro-control-grupo">
                     <label for="filtroSortDir" class="filtro-label">
                         <i class="fa-solid fa-arrow-up-wide-short me-1"></i> Dirección
                     </label>
                     <select id="filtroSortDir" name="sortDir" class="filtro-select">
-                        <option value="asc" th:selected="${sortDir == 'asc'}">Ascendente (A-Z, 1-9)</option>
-                        <option value="desc" th:selected="${sortDir == 'desc'}">Descendente (Z-A, 9-1)</option>
+                        <option value="asc">Ascendente (A-Z, 1-9)</option>
+                        <option value="desc">Descendente (Z-A, 9-1)</option>
                     </select>
                 </div>
             </div>
 
-            <!-- Botones Filtrar y Limpiar -->
             <div class="col-md-2 col-sm-6 d-flex gap-2">
                 <button type="submit" class="btn-filtro-aplicar flex-grow-1" title="Aplicar filtros">
                     <i class="fa-solid fa-magnifying-glass"></i> Filtrar
                 </button>
-                <a th:href="@{/api/rol/consultar}" class="btn-filtro-limpiar" title="Restablecer filtros">
+                <button type="button" id="btn-limpiar-csr" class="btn-filtro-limpiar" title="Restablecer filtros">
                     <i class="fa-solid fa-rotate-left"></i>
-                </a>
+                </button>
             </div>
         </form>
     </div>
 
-    <!-- Tabla Completa de Roles -->
+    <!-- Tabla Completa de Roles (poblada por fetch('/api/v1/roles') en JSON) -->
     <div class="card shadow-sm border-0">
         <div class="card-header bg-dark text-white py-3 px-4 d-flex justify-content-between align-items-center">
             <h5 class="mb-0 fs-6 fw-bold text-uppercase">
                 <i class="fa-solid fa-list-check me-2"></i> Roles Configurados en el Sistema
             </h5>
-            <span class="badge bg-primary" th:text="${roles != null ? roles.totalElements + ' roles' : '0 roles'}"></span>
+            <span id="badge-total-roles" class="badge bg-primary">0 roles</span>
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -152,67 +123,110 @@
                         <th class="text-end" style="width: 130px;">Acciones</th>
                     </tr>
                 </thead>
-                <tbody>
-                    <tr th:each="rol : ${roles.content}">
-                        <td class="fw-bold text-secondary" th:text="${rol.id}"></td>
-                        <td>
-                            <span class="badge bg-dark px-2 py-1 fs-6" th:text="${rol.nombre}"></span>
-                        </td>
-                        <td>
-                            <span th:if="${rol.nivelJerarquia == 3}" class="badge bg-danger">Nivel 3 (Oficial)</span>
-                            <span th:if="${rol.nivelJerarquia == 2}" class="badge bg-warning text-dark">Nivel 2 (Suboficial)</span>
-                            <span th:if="${rol.nivelJerarquia == 1}" class="badge bg-info text-dark">Nivel 1 (Soldado)</span>
-                            <span th:if="${rol.nivelJerarquia != 1 and rol.nivelJerarquia != 2 and rol.nivelJerarquia != 3}"
-                                  class="badge bg-secondary" th:text="'Nivel ' + ${rol.nivelJerarquia}"></span>
-                        </td>
-                        <td>
-                            <span class="badge bg-light text-dark border">
-                                <i class="fa-solid fa-key me-1 text-primary"></i>
-                                <span th:text="${rol.nombresPermisos != null ? #lists.size(rol.nombresPermisos) : 0}"></span> permisos
-                            </span>
-                        </td>
-                        <!-- Badge de Estado (Activo 1 / Inactivo 0) -->
-                        <td th:replace="~{fragments/table :: badge_estado(${rol.estado})}"></td>
-                        <td class="text-end text-nowrap">
-                            <!-- Botón Editar -->
-                            <a th:href="@{'/api/rol/editar?id=' + ${rol.id}}" class="btn-accion-tabla me-1" title="Editar Rol y Permisos">
-                                <i class="fa-solid fa-pen" style="font-size: 0.9rem;"></i>
-                            </a>
-                            <!-- Si no es rol base y está ACTIVO: Botón Baja Lógica -->
-                            <a th:if="${rol.nombre != 'ROLE_OFICIAL' and rol.nombre != 'ROLE_SUBOFICIAL' and rol.nombre != 'ROLE_SOLDADO' and (rol.estado == null or rol.estado == true)}"
-                               th:href="@{'/api/rol/eliminar?id=' + ${rol.id}}"
-                               class="btn-accion-tabla delete"
-                               title="Dar de baja lógica">
-                                <i class="fa-solid fa-trash" style="font-size: 0.9rem;"></i>
-                            </a>
-                            <!-- Si no es rol base y está INACTIVO: Botón Reactivar -->
-                            <a th:if="${rol.nombre != 'ROLE_OFICIAL' and rol.nombre != 'ROLE_SUBOFICIAL' and rol.nombre != 'ROLE_SOLDADO' and rol.estado == false}"
-                               th:href="@{'/api/rol/reactivar?id=' + ${rol.id}}"
-                               class="btn-accion-tabla restore"
-                               title="Reactivar rol (Alta lógica)">
-                                <i class="fa-solid fa-rotate-left" style="font-size: 0.95rem;"></i>
-                            </a>
-                        </td>
-                    </tr>
-                    <tr th:if="${roles.empty}">
-                        <td colspan="6" class="text-center py-4 text-muted">
-                            <i class="fa-solid fa-inbox fa-2x mb-2 text-secondary d-block" style="opacity: 0.5;"></i>
-                            No se encontraron roles registrados con los criterios seleccionados.
-                        </td>
-                    </tr>
-                </tbody>
+                <tbody id="tabla-body-csr"></tbody>
             </table>
         </div>
 
-        <!-- Barra de Paginación SaaS -->
-        <div th:replace="~{fragments/paginacion :: barra_paginacion(${roles}, '/api/rol/consultar', ${estado}, ${sortBy}, ${sortDir})}"></div>
+        <div id="paginacion-csr"></div>
     </div>
 
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/gestion-csr.js}"></script>
 <script>
-    lucide.createIcons();
+    document.addEventListener('DOMContentLoaded', function () {
+        const rolesBase = new Set(['ROLE_OFICIAL', 'ROLE_SUBOFICIAL', 'ROLE_SOLDADO']);
+
+        function renderBadgeJerarquia(nivel) {
+            if (nivel === 3) return `<span class="badge bg-danger">Nivel 3 (Oficial)</span>`;
+            if (nivel === 2) return `<span class="badge bg-warning text-dark">Nivel 2 (Suboficial)</span>`;
+            if (nivel === 1) return `<span class="badge bg-info text-dark">Nivel 1 (Soldado)</span>`;
+            return `<span class="badge bg-secondary">Nivel ${GestionCSR.escapeHtml(nivel)}</span>`;
+        }
+
+        GestionCSR.initTablaCrud({
+            apiEndpoint: '/api/v1/roles',
+            colspan: 6,
+            emptyMessage: 'No se encontraron roles registrados con los criterios seleccionados.',
+            onDataLoaded: function (pageData) {
+                const meta = pageData.page || pageData;
+                const total = meta.totalElements ?? (pageData.content ? pageData.content.length : 0);
+                const badge = document.getElementById('badge-total-roles');
+                if (badge) badge.textContent = `${total} roles`;
+            },
+            renderRow: function (rol) {
+                const cantPermisos = Array.isArray(rol.nombresPermisos) ? rol.nombresPermisos.length : 0;
+                const esBase = rolesBase.has(rol.nombre);
+                return `
+                    <tr>
+                        <td class="fw-bold text-secondary">${GestionCSR.escapeHtml(rol.id)}</td>
+                        <td><span class="badge bg-dark px-2 py-1 fs-6">${GestionCSR.escapeHtml(rol.nombre)}</span></td>
+                        <td>${renderBadgeJerarquia(rol.nivelJerarquia)}</td>
+                        <td>
+                            <span class="badge bg-light text-dark border">
+                                <i class="fa-solid fa-key me-1 text-primary"></i>
+                                ${cantPermisos} permisos
+                            </span>
+                        </td>
+                        <td>${GestionCSR.renderBadgeEstado(rol.estado)}</td>
+                        <td class="text-end text-nowrap">
+                            ${GestionCSR.renderAccionesEstado({
+                                id: rol.id,
+                                estado: rol.estado,
+                                soloLectura: false,
+                                permitirBaja: !esBase,
+                                editarUrl: `/api/rol/editar?id=${rol.id}`,
+                                eliminarUrl: `/api/rol/eliminar?id=${rol.id}`
+                            })}
+                        </td>
+                    </tr>
+                `;
+            }
+        });
+
+        // Búsqueda rápida por ID vía fetch JSON
+        const formBuscar = document.getElementById('form-buscar-rol-id');
+        const fichaEl = document.getElementById('ficha-rol-encontrado');
+        if (formBuscar) {
+            formBuscar.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('input-buscar-rol-id').value;
+                if (!id) return;
+                try {
+                    const rol = await GestionCSR.apiFetch(`/api/v1/roles/${id}`);
+                    GestionCSR.mostrarAlerta(null, null);
+                    const permisos = Array.isArray(rol.nombresPermisos) && rol.nombresPermisos.length > 0
+                        ? rol.nombresPermisos.map(p => `<span class="badge bg-light text-dark border py-1 px-2" style="font-size: 0.8rem;">${GestionCSR.escapeHtml(p)}</span>`).join('')
+                        : `<span class="text-muted small">Sin permisos asignados actualmente.</span>`;
+
+                    fichaEl.innerHTML = `
+                        <div class="card shadow-sm border-0 border-start border-primary border-4 mb-4">
+                            <div class="card-body p-4">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <div>
+                                        <span class="badge bg-secondary mb-1">ID: #${GestionCSR.escapeHtml(rol.id)}</span>
+                                        <h3 class="h4 fw-bold text-dark mb-1">${GestionCSR.escapeHtml(rol.nombre)}</h3>
+                                        <p class="text-muted mb-0">
+                                            Nivel de Jerarquía Militar: <strong>${GestionCSR.escapeHtml(rol.nivelJerarquia)}</strong>
+                                        </p>
+                                    </div>
+                                    <a href="/api/rol/editar?id=${rol.id}" class="btn btn-outline-primary btn-sm">
+                                        <i class="fa-solid fa-pen-to-square me-1"></i> Editar Permisos
+                                    </a>
+                                </div>
+                                <h6 class="fw-bold text-secondary text-uppercase small mb-2">Permisos asignados:</h6>
+                                <div class="d-flex flex-wrap gap-1">${permisos}</div>
+                            </div>
+                        </div>
+                    `;
+                } catch (err) {
+                    fichaEl.innerHTML = '';
+                    GestionCSR.mostrarAlerta('danger', err.mensaje);
+                }
+            });
+        }
+    });
 </script>
 </body>
 </html>

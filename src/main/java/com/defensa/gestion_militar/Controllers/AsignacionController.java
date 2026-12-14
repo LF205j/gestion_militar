@@ -168,16 +168,17 @@ public class AsignacionController {
             @RequestParam(value = "idCuerpo", required = false) Long idCuerpo,
             @RequestParam("idDestino") Long idDestino,
             RedirectAttributes ra) {
+        UsuarioEntity ejecutor = usuariosService.obtenerUsuarioLogueado();
         if (idCuartel != null) {
-            asignacionService.ReasignarCuartel(idDestino, idCuartel);
+            asignacionService.ReasignarCuartel(ejecutor.getId(), idDestino, idCuartel);
             ra.addFlashAttribute("mensaje", "¡Éxito! El personal del Cuartel ha sido trasladado.");
             ra.addFlashAttribute("mensajeExito", "¡Éxito! El personal del Cuartel ha sido trasladado.");
         } else if (idCompania != null) {
-            asignacionService.ReasignarCompania(idDestino, idCompania);
+            asignacionService.ReasignarCompania(ejecutor.getId(), idDestino, idCompania);
             ra.addFlashAttribute("mensaje", "¡Éxito! El personal de la Compañía ha sido trasladado.");
             ra.addFlashAttribute("mensajeExito", "¡Éxito! El personal de la Compañía ha sido trasladado.");
         } else if (idCuerpo != null) {
-            asignacionService.ReasignarCuerpo(idDestino, idCuerpo);
+            asignacionService.ReasignarCuerpo(ejecutor.getId(), idDestino, idCuerpo);
             ra.addFlashAttribute("mensaje", "¡Éxito! El personal del Cuerpo ha sido trasladado.");
             ra.addFlashAttribute("mensajeExito", "¡Éxito! El personal del Cuerpo ha sido trasladado.");
         }

@@ -36,12 +36,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = null;
 
-        // 1. Buscar token en Header Authorization (Postman / APIs)
+        // 1. Buscar token en Header Authorization (Postman / Swagger / API REST)
         final String authHeader = request.getHeader("Authorization");
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             token = authHeader.substring(7);
         }
-        // 2. Si no viene en el header, buscar en las Cookies del navegador (Web)
+        // 2. Si no viene en el header, buscar en las Cookies del navegador (Web Thymeleaf)
         else if (request.getCookies() != null) {
             for (Cookie cookie : request.getCookies()) {
                 if ("jwtToken".equals(cookie.getName())) {
@@ -51,13 +51,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         }
 
-        if (token == null) {
+        if (token == null || token.isBlank()) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // 3. Validar token y autenticar dentro de un bloque protegido contra
-        // excepciones
         try {
             final String userEmail = jwtService.extraerEmail(token);
 

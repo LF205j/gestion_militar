@@ -35,7 +35,7 @@
 
     <!-- 3. Tarjeta de Filtro Amplia y Responsiva -->
     <div class="tarjeta-filtro-asignacion">
-        <form th:action="@{/api/asignacion/consultar}" method="post">
+        <form id="form-asignacion-csr">
             <div class="d-flex align-items-center gap-2 mb-3">
                 <i data-lucide="filter" style="width: 20px; height: 20px; color: #3b82f6;"></i>
                 <h5 class="mb-0 fw-bold text-dark" style="font-size: 1.05rem;">Filtrar Personal Asignado</h5>
@@ -83,71 +83,95 @@
         </form>
     </div>
 
-    <!-- 4. Tabla de Resultados -->
-    <div th:if="${usuariosAsignados != null}" class="tarjeta-tabla-saas">
-        <div class="d-flex justify-content-between align-items-center p-3 px-4 border-bottom bg-light">
-            <h5 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2" style="font-size: 1.05rem;">
-                <i data-lucide="users" style="width: 20px; height: 20px; color: #1e293b;"></i>
-                Personal Asignado
-                <span th:if="${criterio != null}" th:text="'(' + ${criterio} + ')'" class="text-muted fw-normal fs-6"></span>
-            </h5>
-            <span class="badge bg-secondary rounded-pill px-3 py-2">
-                Total: <span th:text="${#lists.size(usuariosAsignados)}">0</span>
-            </span>
-        </div>
-
-        <div class="table-responsive">
-            <table class="tabla-moderna">
-                <thead>
-                    <tr>
-                        <th class="ps-4">ID</th>
-                        <th>Militar</th>
-                        <th>Email</th>
-                        <th>Rango</th>
-                        <th>Cuartel</th>
-                        <th>Compañía</th>
-                        <th>Cuerpo</th>
-                        <th>Estado</th>
-                        <th class="pe-4">Servicios</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="u : ${usuariosAsignados}">
-                        <td class="ps-4 fw-bold font-monospace text-dark" th:text="'#' + ${u.id}"></td>
-                        <td>
-                            <span class="fw-bold text-dark" th:text="${u.nombre} + ' ' + ${u.apellido}"></span>
-                        </td>
-                        <td class="text-secondary small" th:text="${u.email}"></td>
-                        <td>
-                            <span class="badge-pildora" th:text="${u.tipoUsuario}"></span>
-                        </td>
-                        <td th:text="${u.nombreCuartel != null ? u.nombreCuartel : 'Sin Asignar'}"></td>
-                        <td th:text="${u.nombreCompania != null ? u.nombreCompania : 'Sin Asignar'}"></td>
-                        <td th:text="${u.nombreCuerpo != null ? u.nombreCuerpo : 'Sin Asignar'}"></td>
-                        <!-- Badge de Estado (Activo 1 / Inactivo 0) -->
-                        <td th:replace="~{fragments/table :: badge_estado(${u.estado})}"></td>
-                        <td class="pe-4">
-                            <span th:if="${u.nombresServicios != null and not #lists.isEmpty(u.nombresServicios)}"
-                                  th:text="${#strings.listJoin(u.nombresServicios, ', ')}"
-                                  class="small text-muted"></span>
-                            <span th:if="${u.nombresServicios == null or #lists.isEmpty(u.nombresServicios)}"
-                                  class="text-muted fst-italic small">Sin servicios</span>
-                        </td>
-                    </tr>
-                    <tr th:if="${#lists.isEmpty(usuariosAsignados)}"
-                        th:replace="~{fragments/table :: fila_vacia(9, 'No se encontraron registros de militares asignados para el criterio consultado.')}">
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
+    <!-- 4. Tabla de Resultados (poblada por fetch('/api/v1/asignaciones?...') en JSON) -->
+    <div id="resultados-asignacion-csr"></div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/gestion-csr.js}"></script>
 <script>
-    if (typeof lucide !== 'undefined') {
-        lucide.createIcons();
-    }
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+
+        const form = document.getElementById('form-asignacion-csr');
+        const container = document.getElementById('resultados-asignacion-csr');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const idCuartel = document.getElementById('idCuartel').value.trim();
+            const idCompania = document.getElementById('idCompania').value.trim();
+            const idCuerpo = document.getElementById('idCuerpo').value.trim();
+            const idServicio = document.getElementById('idServicio').value.trim();
+
+            const query = new URLSearchParams();
+            let criterio = '';
+            if (idCuartel) { query.set('idCuartel', idCuartel); criterio = `Cuartel ID: ${idCuartel}`; }
+            else if (idCompania) { query.set('idCompania', idCompania); criterio = `Compañía ID: ${idCompania}`; }
+            else if (idCuerpo) { query.set('idCuerpo', idCuerpo); criterio = `Cuerpo ID: ${idCuerpo}`; }
+            else if (idServicio) { query.set('idServicio', idServicio); criterio = `Servicio ID: ${idServicio}`; }
+
+            try {
+                const usuarios = await GestionCSR.apiFetch(`/api/v1/asignaciones?${query.toString()}`);
+                GestionCSR.mostrarAlerta(null, null);
+
+                const filas = usuarios.length === 0
+                    ? GestionCSR.renderFilaVacia(9, 'No se encontraron registros de militares asignados para el criterio consultado.')
+                    : usuarios.map(u => {
+                        const servicios = Array.isArray(u.nombresServicios) && u.nombresServicios.length > 0
+                            ? `<span class="small text-muted">${GestionCSR.escapeHtml(u.nombresServicios.join(', '))}</span>`
+                            : `<span class="text-muted fst-italic small">Sin servicios</span>`;
+                        return `
+                            <tr>
+                                <td class="ps-4 fw-bold font-monospace text-dark">#${GestionCSR.escapeHtml(u.id)}</td>
+                                <td><span class="fw-bold text-dark">${GestionCSR.escapeHtml((u.nombre || '') + ' ' + (u.apellido || ''))}</span></td>
+                                <td class="text-secondary small">${GestionCSR.escapeHtml(u.email)}</td>
+                                <td><span class="badge-pildora">${GestionCSR.escapeHtml(u.tipoUsuario)}</span></td>
+                                <td>${GestionCSR.escapeHtml(u.nombreCuartel || 'Sin Asignar')}</td>
+                                <td>${GestionCSR.escapeHtml(u.nombreCompania || 'Sin Asignar')}</td>
+                                <td>${GestionCSR.escapeHtml(u.nombreCuerpo || 'Sin Asignar')}</td>
+                                <td>${GestionCSR.renderBadgeEstado(u.estado)}</td>
+                                <td class="pe-4">${servicios}</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                container.innerHTML = `
+                    <div class="tarjeta-tabla-saas">
+                        <div class="d-flex justify-content-between align-items-center p-3 px-4 border-bottom bg-light">
+                            <h5 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2" style="font-size: 1.05rem;">
+                                <i data-lucide="users" style="width: 20px; height: 20px; color: #1e293b;"></i>
+                                Personal Asignado
+                                <span class="text-muted fw-normal fs-6">(${GestionCSR.escapeHtml(criterio)})</span>
+                            </h5>
+                            <span class="badge bg-secondary rounded-pill px-3 py-2">Total: ${usuarios.length}</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="tabla-moderna">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-4">ID</th>
+                                        <th>Militar</th>
+                                        <th>Email</th>
+                                        <th>Rango</th>
+                                        <th>Cuartel</th>
+                                        <th>Compañía</th>
+                                        <th>Cuerpo</th>
+                                        <th>Estado</th>
+                                        <th class="pe-4">Servicios</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${filas}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            } catch (err) {
+                container.innerHTML = '';
+                GestionCSR.mostrarAlerta('danger', err.mensaje);
+            }
+        });
+    });
 </script>
 </body>
 </html>

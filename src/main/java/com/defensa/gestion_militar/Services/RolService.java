@@ -46,6 +46,15 @@ public class RolService {
                 .toList();
     }
 
+    public List<RolResponseDTO> listarRolesActivos(Long idEjecutor) {
+        validarPermiso(idEjecutor, Accion.CONSULTAR);
+        return repoRoles.findAll().stream()
+                .filter(r -> !Boolean.FALSE.equals(r.getEstado()))
+                .sorted(Comparator.comparing(r -> r.getNivelJerarquia() != null ? r.getNivelJerarquia() : 0))
+                .map(rolMapper::toDTO)
+                .toList();
+    }
+
     public Page<RolResponseDTO> listarRolesPaginados(Long idEjecutor, Boolean estado, int page, int size, String sortBy, String sortDir) {
         validarPermiso(idEjecutor, Accion.CONSULTAR);
         String campo = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
@@ -150,7 +159,7 @@ public class RolService {
     }
 
     @Transactional
-    public void eliminarRol(Long idEjecutor, Long idRol) {
+    public RolResponseDTO eliminarRol(Long idEjecutor, Long idRol) {
         validarPermiso(idEjecutor, Accion.BORRAR);
 
         RolEntity rol = repoRoles.findById(idRol)
@@ -167,18 +176,23 @@ public class RolService {
         }
 
         rol.setEstado(false);
-        repoRoles.save(rol);
+        return rolMapper.toDTO(repoRoles.save(rol));
     }
 
     @Transactional
-    public void reactivarRol(Long idEjecutor, Long idRol) {
+    public RolResponseDTO reactivarRol(Long idEjecutor, Long idRol) {
         validarPermiso(idEjecutor, Accion.MODIFICAR);
 
         RolEntity rol = repoRoles.findById(idRol)
                 .orElseThrow(() -> new RecursosNoEncontradoException("El rol con ID " + idRol + " no existe."));
 
         rol.setEstado(true);
-        repoRoles.save(rol);
+        return rolMapper.toDTO(repoRoles.save(rol));
+    }
+
+    public Map<Recurso, Map<Accion, PermisoEntity>> obtenerMatrizPermisos(Long idEjecutor) {
+        validarPermiso(idEjecutor, Accion.CONSULTAR);
+        return obtenerMatrizPermisos();
     }
 
     public Map<Recurso, Map<Accion, PermisoEntity>> obtenerMatrizPermisos() {

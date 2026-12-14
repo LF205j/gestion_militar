@@ -106,7 +106,7 @@ public class CuerpoService {
                 .orElseThrow(() -> new RecursosNoEncontradoException("Cuerpo no encontrado con ID: " + idCuerpo));
     }
 
-    public void eliminarCuerpo(Long idAdmin, Long idCuerpo) {
+    public CuerpoResponseDTO eliminarCuerpo(Long idAdmin, Long idCuerpo) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
 
@@ -129,10 +129,10 @@ public class CuerpoService {
         CuerpoEntity cuerpo = repoCuerpos.findById(idCuerpo)
                 .orElseThrow(() -> new RecursosNoEncontradoException("El cuerpo militar que desea borrar no existe."));
         cuerpo.setEstado(false);
-        repoCuerpos.save(cuerpo);
+        return cuerpoMapper.toDTO(repoCuerpos.save(cuerpo));
     }
 
-    public void reactivarCuerpo(Long idAdmin, Long idCuerpo) {
+    public CuerpoResponseDTO reactivarCuerpo(Long idAdmin, Long idCuerpo) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
 
@@ -143,10 +143,10 @@ public class CuerpoService {
         CuerpoEntity cuerpo = repoCuerpos.findById(idCuerpo)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Cuerpo no encontrado con ID: " + idCuerpo));
         cuerpo.setEstado(true);
-        repoCuerpos.save(cuerpo);
+        return cuerpoMapper.toDTO(repoCuerpos.save(cuerpo));
     }
 
-    public void guardarCuerpo(Long idAdmin, CuerpoRequestDTO dto) {
+    public CuerpoResponseDTO guardarCuerpo(Long idAdmin, CuerpoRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
 
@@ -155,7 +155,7 @@ public class CuerpoService {
         }
 
         CuerpoEntity entidad = cuerpoMapper.toEntity(dto);
-        repoCuerpos.save(entidad);
+        return cuerpoMapper.toDTO(repoCuerpos.save(entidad));
     }
 
     public CuerpoResponseDTO obtenerCuerpo(Long id) {
@@ -164,7 +164,7 @@ public class CuerpoService {
         return cuerpoMapper.toDTO(entidad);
     }
 
-    public void editarCuerpo(Long idAdmin, Long idCuerpo, CuerpoRequestDTO dto) {
+    public CuerpoResponseDTO editarCuerpo(Long idAdmin, Long idCuerpo, CuerpoRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
 
@@ -176,6 +176,6 @@ public class CuerpoService {
                 .orElseThrow(() -> new RecursosNoEncontradoException("Cuerpo no encontrado"));
 
         cuerpoMapper.updateEntity(cuerpoExistente, dto);
-        repoCuerpos.save(cuerpoExistente);
+        return cuerpoMapper.toDTO(repoCuerpos.save(cuerpoExistente));
     }
 }

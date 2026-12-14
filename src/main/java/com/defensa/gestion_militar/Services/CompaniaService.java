@@ -106,7 +106,7 @@ public class CompaniaService {
                 .orElseThrow(() -> new RecursosNoEncontradoException("Compañía no encontrada con ID: " + idCompania));
     }
 
-    public void eliminarCompania(Long idAdmin, Long idCompania) {
+    public CompaniaResponseDTO eliminarCompania(Long idAdmin, Long idCompania) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
@@ -129,10 +129,10 @@ public class CompaniaService {
         CompaniaEntity compania = repoCompanias.findById(idCompania)
                 .orElseThrow(() -> new RecursosNoEncontradoException("La compañía que desea borrar ya no existe."));
         compania.setEstado(false);
-        repoCompanias.save(compania);
+        return companiaMapper.toDTO(repoCompanias.save(compania));
     }
 
-    public void reactivarCompania(Long idAdmin, Long idCompania) {
+    public CompaniaResponseDTO reactivarCompania(Long idAdmin, Long idCompania) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
@@ -143,10 +143,10 @@ public class CompaniaService {
         CompaniaEntity compania = repoCompanias.findById(idCompania)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Compañía no encontrada con ID: " + idCompania));
         compania.setEstado(true);
-        repoCompanias.save(compania);
+        return companiaMapper.toDTO(repoCompanias.save(compania));
     }
 
-    public void guardarCompania(Long idAdmin, CompaniaRequestDTO dto) {
+    public CompaniaResponseDTO guardarCompania(Long idAdmin, CompaniaRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
@@ -159,7 +159,7 @@ public class CompaniaService {
         }
 
         CompaniaEntity entidad = companiaMapper.toEntity(dto);
-        repoCompanias.save(entidad);
+        return companiaMapper.toDTO(repoCompanias.save(entidad));
     }
 
     public CompaniaResponseDTO obtenerCompania(Long id) {
@@ -168,7 +168,7 @@ public class CompaniaService {
         return companiaMapper.toDTO(entidad);
     }
 
-    public void editarCompania(Long idAdmin, Long idCompania, CompaniaRequestDTO dto) {
+    public CompaniaResponseDTO editarCompania(Long idAdmin, Long idCompania, CompaniaRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
@@ -184,6 +184,6 @@ public class CompaniaService {
                 .orElseThrow(() -> new RecursosNoEncontradoException("Compañía no encontrada"));
 
         companiaMapper.updateEntity(companiaExistente, dto);
-        repoCompanias.save(companiaExistente);
+        return companiaMapper.toDTO(repoCompanias.save(companiaExistente));
     }
 }

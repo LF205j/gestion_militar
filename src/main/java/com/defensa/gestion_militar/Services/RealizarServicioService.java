@@ -1,5 +1,6 @@
 package com.defensa.gestion_militar.Services;
 
+import com.defensa.gestion_militar.DTOs.Response.ServicioHistorialDTO;
 import com.defensa.gestion_militar.Entity.RealizaServicioEntity;
 import com.defensa.gestion_militar.Exceptions.RecursosNoEncontradoException;
 import com.defensa.gestion_militar.Repositorios.Repo_RealizarServicio;
@@ -16,16 +17,19 @@ public class RealizarServicioService {
 
     public List<RealizaServicioEntity> obtenerTodosLosServiciosPorId(Long id) {
         return repo_realizarServicio.findByUsuarioId(id);
-
     }
 
-    public void marcarComoRealizado(Long id) {
+    public ServicioHistorialDTO marcarComoRealizado(Long id) {
         RealizaServicioEntity registro = repo_realizarServicio.findById(id)
-                .orElseThrow(() -> new RecursosNoEncontradoException("No se encontró el registro de servicio con ID: " + id));
+                .orElseThrow(() -> new RecursosNoEncontradoException(
+                        "No se encontró el registro de servicio con ID: " + id));
 
         registro.setRealizado(true);
-
-        repo_realizarServicio.save(registro);
+        RealizaServicioEntity guardado = repo_realizarServicio.save(registro);
+        return new ServicioHistorialDTO(
+                guardado.getId(),
+                guardado.getServicio() != null ? guardado.getServicio().getNombre_servicio() : "Servicio general",
+                guardado.isRealizado(),
+                guardado.getFechaRealizacion());
     }
-
 }

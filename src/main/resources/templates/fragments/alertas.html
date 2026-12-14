@@ -4,6 +4,7 @@
 <body>
 
     <div th:fragment="alertas_sistema">
+        <div id="alertas-csr"></div>
         <div th:if="${mensaje != null or mensajeExito != null}"
             class="alert alert-success d-flex align-items-center gap-2 mb-4 shadow-sm rounded-3 py-2 px-3" role="alert">
             <i class="fa-solid fa-circle-check fs-5 text-success"></i>

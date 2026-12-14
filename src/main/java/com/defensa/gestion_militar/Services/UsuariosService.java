@@ -162,7 +162,7 @@ public class UsuariosService {
         return user;
     }
 
-    public void eliminarUsuario(Long idEjecutor, Long idABorrar) {
+    public UsuarioResponseDTO eliminarUsuario(Long idEjecutor, Long idABorrar) {
         UsuarioEntity ejecutor = repo_user.findById(idEjecutor)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
 
@@ -188,10 +188,10 @@ public class UsuariosService {
         }
 
         objetivo.setEstado(false);
-        repo_user.save(objetivo);
+        return usuarioMapper.toDTO(repo_user.save(objetivo));
     }
 
-    public void reactivarUsuario(Long idEjecutor, Long idUsuario) {
+    public UsuarioResponseDTO reactivarUsuario(Long idEjecutor, Long idUsuario) {
         UsuarioEntity ejecutor = repo_user.findById(idEjecutor)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
 
@@ -210,7 +210,7 @@ public class UsuariosService {
         }
 
         objetivo.setEstado(true);
-        repo_user.save(objetivo);
+        return usuarioMapper.toDTO(repo_user.save(objetivo));
     }
 
     public UsuarioEntity obtenerUsuarioLogueado() {
@@ -237,7 +237,7 @@ public class UsuariosService {
         eliminarUsuario(ejecutor.getId(), id);
     }
 
-    public void guardarUsuario(Long idAdmin, UsuarioRegistradoRequestDTO dto) {
+    public UsuarioResponseDTO guardarUsuario(Long idAdmin, UsuarioRegistradoRequestDTO dto) {
         UsuarioEntity ejecutor = repo_user.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
 
@@ -258,11 +258,13 @@ public class UsuariosService {
                     "Jerarquía insuficiente: No puedes registrar un usuario de igual o mayor rango al tuyo.");
         }
 
+        String rawPassword = (dto.contrasenia() != null && !dto.contrasenia().isBlank()) ? dto.contrasenia() : "12345";
+
         UsuarioEntity entidad = new UsuarioEntity();
         entidad.setNombre(dto.nombre());
         entidad.setApellido(dto.apellido());
         entidad.setEmail(dto.email());
-        entidad.setContrasenia(passwordEncoder.encode(dto.contrasenia()));
+        entidad.setContrasenia(passwordEncoder.encode(rawPassword));
         entidad.setRol(rolAAsignar);
 
         if (dto.idCuartel() != null) {
@@ -275,10 +277,10 @@ public class UsuariosService {
             repoCompanias.findById(dto.idCompania()).ifPresent(entidad::setCompania);
         }
 
-        repo_user.save(entidad);
+        return usuarioMapper.toDTO(repo_user.save(entidad));
     }
 
-    public void editarUsuario(Long idAdmin, Long idUsuarioAEditar, UsuarioRegistradoRequestDTO dto, String nuevaPass) {
+    public UsuarioResponseDTO editarUsuario(Long idAdmin, Long idUsuarioAEditar, UsuarioRegistradoRequestDTO dto, String nuevaPass) {
         UsuarioEntity ejecutor = repo_user.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
 
@@ -304,14 +306,28 @@ public class UsuariosService {
         usuarioExistente.setApellido(dto.apellido());
         usuarioExistente.setEmail(dto.email());
 
-        if (nuevaPass != null && !nuevaPass.isBlank()) {
-            usuarioExistente.setContrasenia(passwordEncoder.encode(nuevaPass));
+        if (dto.tipoUsuario() != null && !dto.tipoUsuario().isBlank()) {
+            String tipoSolicitado = dto.tipoUsuario().trim().toUpperCase();
+            String nombreRol = tipoSolicitado.startsWith("ROLE_") ? tipoSolicitado : "ROLE_" + tipoSolicitado;
+            RolEntity nuevoRol = repoRoles.findByNombre(nombreRol)
+                    .orElseThrow(() -> new RecursosNoEncontradoException("Rol no encontrado: " + nombreRol));
+            if (!ejecutor.getId().equals(idUsuarioAEditar) && ejecutor.getRol() != null
+                    && ejecutor.getRol().getNivelJerarquia() <= nuevoRol.getNivelJerarquia()) {
+                throw new AccesoDenegadoException(
+                        "Jerarquía insuficiente: No puedes asignar un rol de igual o mayor rango al tuyo.");
+            }
+            usuarioExistente.setRol(nuevoRol);
         }
 
-        repo_user.save(usuarioExistente);
+        String passFinal = (nuevaPass != null && !nuevaPass.isBlank()) ? nuevaPass : dto.contrasenia();
+        if (passFinal != null && !passFinal.isBlank()) {
+            usuarioExistente.setContrasenia(passwordEncoder.encode(passFinal));
+        }
+
+        return usuarioMapper.toDTO(repo_user.save(usuarioExistente));
     }
 
-    public void asignarDestinos(AsignacionRequestDTO dto) {
+    public UsuarioResponseDTO asignarDestinos(AsignacionRequestDTO dto) {
         UsuarioEntity ejecutor = null;
         try {
             ejecutor = obtenerUsuarioLogueado();
@@ -367,7 +383,7 @@ public class UsuariosService {
             usuario.setCompania(compania);
         }
 
-        repo_user.save(usuario);
+        return usuarioMapper.toDTO(repo_user.save(usuario));
     }
 
     public CuartelResponseDTO obtenerCuartelUsuarioIdentificado() {

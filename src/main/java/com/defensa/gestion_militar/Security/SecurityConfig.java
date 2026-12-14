@@ -1,6 +1,7 @@
 package com.defensa.gestion_militar.Security;
 
 import com.defensa.gestion_militar.DTOs.Response.ErrorResponseDTO;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -28,41 +29,54 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
+                // Deshabilitamos el LogoutFilter por defecto para que POST /logout llegue a
+                // LoginWebController
+                // y elimine explícitamente la cookie HttpOnly "jwtToken".
+                .logout(logout -> logout.disable())
+                .headers(headers -> headers.cacheControl(cache -> {
+                }))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**", "/login", "/logout", "/error", "/css/**", "/js/**",
-                                "/img/**", "/favicon.ico")
+                        .requestMatchers(
+                                "/api/auth/login",
+                                "/login", "/logout", "/error",
+                                "/css/**", "/js/**", "/img/**", "/favicon.ico", "/favicon.svg",
+                                "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")
                         .permitAll()
-
-                        // Cualquier ruta de la API / Web requiere estar autenticado con Token/Sesión:
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) -> {
-                            String accept = request.getHeader("Accept");
-                            if (accept != null && accept.contains("text/html")) {
-                                response.sendRedirect("/login");
-                            } else {
+                            if (esPeticionApiJson(request)) {
                                 escribirErrorJson(response, HttpStatus.UNAUTHORIZED,
-                                        "No autorizado: se requiere un token JWT válido.",
+                                        "No autorizado: se requiere un Bearer token JWT válido.",
                                         request.getRequestURI());
+                            } else {
+                                response.sendRedirect("/login");
                             }
                         })
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
-                            String accept = request.getHeader("Accept");
-                            if (accept != null && accept.contains("text/html")) {
-                                response.sendError(HttpServletResponse.SC_FORBIDDEN,
-                                        "No tiene permisos para acceder a este recurso.");
-                            } else {
+                            if (esPeticionApiJson(request)) {
                                 escribirErrorJson(response, HttpStatus.FORBIDDEN,
                                         "Acceso denegado: no posee los permisos necesarios.",
                                         request.getRequestURI());
+                            } else {
+                                response.sendError(HttpServletResponse.SC_FORBIDDEN,
+                                        "No tiene permisos para acceder a este recurso.");
                             }
                         }))
-                // Intercepta las peticiones y valida el Token JWT
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    private boolean esPeticionApiJson(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        if (uri != null && (uri.startsWith("/api/v1/") || uri.startsWith("/api/auth/"))) {
+            return true;
+        }
+        String accept = request.getHeader("Accept");
+        return accept == null || !accept.contains("text/html");
     }
 
     private void escribirErrorJson(HttpServletResponse response, HttpStatus status, String mensaje, String path)

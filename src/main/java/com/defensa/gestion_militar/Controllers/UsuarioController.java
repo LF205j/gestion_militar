@@ -3,6 +3,7 @@ package com.defensa.gestion_militar.Controllers;
 import com.defensa.gestion_militar.DTOs.Request.UsuarioRegistradoRequestDTO;
 import com.defensa.gestion_militar.DTOs.Response.UsuarioResponseDTO;
 import com.defensa.gestion_militar.Entity.UsuarioEntity;
+import com.defensa.gestion_militar.Services.RolService;
 import com.defensa.gestion_militar.Services.UsuariosService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -17,23 +18,17 @@ public class UsuarioController {
     @Autowired
     private UsuariosService usuariosService;
 
+    @Autowired
+    private RolService rolService;
+
     // ==========================================
     // CONSULTAR
     // ==========================================
 
     @GetMapping("/consultar")
-    public String consultarUsuarios(
-            @RequestParam(value = "page", defaultValue = "0") int page,
-            @RequestParam(value = "estado", required = false) Boolean estado,
-            @RequestParam(value = "sortBy", defaultValue = "id") String sortBy,
-            @RequestParam(value = "sortDir", defaultValue = "asc") String sortDir,
-            Model model) {
-        var pagina = usuariosService.listarUsuariosPaginados(estado, page, 10, sortBy, sortDir);
-        model.addAttribute("usuarios", pagina);
-        model.addAttribute("estado", estado);
-        model.addAttribute("sortBy", sortBy);
-        model.addAttribute("sortDir", sortDir);
-        model.addAttribute("urlBase", "/api/usuario/consultar");
+    public String consultarUsuarios() {
+        // Esqueleto HTML (CSR): la tabla y paginación cargan JSON vía
+        // fetch('/api/v1/usuarios')
         return "Gestion/Consultar/consultarUsuario";
     }
 
@@ -64,6 +59,8 @@ public class UsuarioController {
 
     @GetMapping("/agregar")
     public String mostrarFormularioRegistro(Model model) {
+        UsuarioEntity usuarioLogueado = usuariosService.obtenerUsuarioLogueado();
+        model.addAttribute("rolesDisponibles", rolService.listarRolesActivos(usuarioLogueado.getId()));
         model.addAttribute("targetAction", "/api/usuario/agregar");
         model.addAttribute("usuarioDto", new UsuarioRegistradoRequestDTO());
         return "Gestion/Agregar/agregarUsuario";
@@ -84,11 +81,12 @@ public class UsuarioController {
 
     @GetMapping("/editar")
     public String mostrarFormularioEditarUsuario(@RequestParam(value = "id", required = false) Long id, Model model) {
+        UsuarioEntity usuarioLogueado = usuariosService.obtenerUsuarioLogueado();
         UsuarioResponseDTO dto = new UsuarioResponseDTO();
         if (id != null) {
-            UsuarioEntity usuarioLogueado = usuariosService.obtenerUsuarioLogueado();
             dto = usuariosService.obtenerUserPorId(usuarioLogueado.getId(), id);
         }
+        model.addAttribute("rolesDisponibles", rolService.listarRolesActivos(usuarioLogueado.getId()));
         model.addAttribute("usuarioDto", dto);
         model.addAttribute("targetAction", "/api/usuario/editar");
         return "Gestion/Editar/editarUsuario";

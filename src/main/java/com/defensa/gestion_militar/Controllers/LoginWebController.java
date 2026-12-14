@@ -4,8 +4,11 @@ import com.defensa.gestion_militar.Entity.UsuarioEntity;
 import com.defensa.gestion_militar.Services.JwtService;
 import com.defensa.gestion_militar.Services.UsuariosService;
 import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,7 +39,7 @@ public class LoginWebController {
         // 2. Genera el Token JWT
         String token = jwtService.generarToken(usuario);
 
-        // 3. Guarda el Token en una Cookie para el navegador
+        // 3. Guarda el Token en una Cookie HttpOnly para el navegador
         Cookie jwtCookie = new Cookie("jwtToken", token);
         jwtCookie.setHttpOnly(true);
         jwtCookie.setPath("/");
@@ -48,20 +51,33 @@ public class LoginWebController {
                 usuario.getRol() != null ? usuario.getRol().getNombre() : "ROLE_SOLDADO"));
         var authToken = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
                 usuario.getEmail(), null, authorities);
-        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(authToken);
+        SecurityContextHolder.getContext().setAuthentication(authToken);
 
         // 5. Redirige al panel principal del usuario
         return "redirect:/api/home/" + usuario.getId();
     }
 
     @RequestMapping("/logout")
-    public String logoutWeb(HttpServletResponse response) {
-        // Borra la cookie del token al cerrar sesión
-        Cookie jwtCookie = new Cookie("jwtToken", null);
+    public String logoutWeb(HttpServletRequest request, HttpServletResponse response) {
+        // 1. Borra la cookie del token JWT en el navegador
+        Cookie jwtCookie = new Cookie("jwtToken", "");
         jwtCookie.setHttpOnly(true);
         jwtCookie.setPath("/");
         jwtCookie.setMaxAge(0);
         response.addCookie(jwtCookie);
+
+        // 2. Limpia el contexto de seguridad y cualquier sesión HTTP residual (ej. FlashMap)
+        SecurityContextHolder.clearContext();
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+
+        // 3. Evita que el navegador reutilice vistas cacheadas al volver atrás
+        response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        response.setHeader("Pragma", "no-cache");
+        response.setDateHeader("Expires", 0);
+
         return "redirect:/login?logout";
     }
 }

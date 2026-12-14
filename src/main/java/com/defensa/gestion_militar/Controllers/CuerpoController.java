@@ -26,18 +26,8 @@ public class CuerpoController {
     // ==========================================
 
     @GetMapping("/consultar")
-    public String consultarCuerpos(
-            @RequestParam(value = "page", defaultValue = "0") int page,
-            @RequestParam(value = "estado", required = false) Boolean estado,
-            @RequestParam(value = "sortBy", defaultValue = "id") String sortBy,
-            @RequestParam(value = "sortDir", defaultValue = "asc") String sortDir,
-            Model model) {
-        var pagina = cuerpoService.listarCuerposPaginados(estado, page, 10, sortBy, sortDir);
-        model.addAttribute("cuerpos", pagina);
-        model.addAttribute("estado", estado);
-        model.addAttribute("sortBy", sortBy);
-        model.addAttribute("sortDir", sortDir);
-        model.addAttribute("urlBase", "/api/cuerpo/consultar");
+    public String consultarCuerpos() {
+        // Esqueleto HTML (CSR): la tabla y paginación cargan JSON vía fetch('/api/v1/cuerpos')
         return "Gestion/Consultar/consultarCuerpo";
     }
 

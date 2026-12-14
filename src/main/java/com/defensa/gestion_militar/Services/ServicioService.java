@@ -144,7 +144,7 @@ public class ServicioService {
                 .orElseThrow(() -> new RecursosNoEncontradoException("Servicio no encontrado con ID: " + idServicio));
     }
 
-    public void guardarServicio(Long idAdmin, ServiciosRequestDTO dto) {
+    public ServiciosResponseDTO guardarServicio(Long idAdmin, ServiciosRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
@@ -160,10 +160,10 @@ public class ServicioService {
         }
 
         ServiciosEntity entidad = serviciosMapper.toEntity(dto);
-        repo_serv.save(entidad);
+        return serviciosMapper.toDTO(repo_serv.save(entidad));
     }
 
-    public void eliminarServicio(Long idAdmin, Long idServicio) {
+    public ServiciosResponseDTO eliminarServicio(Long idAdmin, Long idServicio) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
@@ -190,10 +190,10 @@ public class ServicioService {
         ServiciosEntity servicio = repo_serv.findById(idServicio)
                 .orElseThrow(() -> new RecursosNoEncontradoException("El servicio que desea borrar ya no existe."));
         servicio.setEstado(false);
-        repo_serv.save(servicio);
+        return serviciosMapper.toDTO(repo_serv.save(servicio));
     }
 
-    public void reactivarServicio(Long idAdmin, Long idServicio) {
+    public ServiciosResponseDTO reactivarServicio(Long idAdmin, Long idServicio) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
@@ -204,10 +204,10 @@ public class ServicioService {
         ServiciosEntity servicio = repo_serv.findById(idServicio)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Servicio no encontrado con ID: " + idServicio));
         servicio.setEstado(true);
-        repo_serv.save(servicio);
+        return serviciosMapper.toDTO(repo_serv.save(servicio));
     }
 
-    public void editarServicio(Long idAdmin, Long idServicio, ServiciosRequestDTO dto) {
+    public ServiciosResponseDTO editarServicio(Long idAdmin, Long idServicio, ServiciosRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
                 .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
@@ -223,6 +223,6 @@ public class ServicioService {
                 .orElseThrow(() -> new RecursosNoEncontradoException("Servicio no encontrado"));
 
         serviciosMapper.updateEntity(servicioExistente, dto);
-        repo_serv.save(servicioExistente);
+        return serviciosMapper.toDTO(repo_serv.save(servicioExistente));
     }
 }

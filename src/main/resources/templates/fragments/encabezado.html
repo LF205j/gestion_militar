@@ -13,7 +13,7 @@
             class="btn btn-primary d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold rounded-3 shadow-sm"
             style="background-color: #1d4ed8; border-color: #1d4ed8;">
             <i class="fa-solid fa-plus"></i>
-            <span th:text="${textoBoton != null ? textoBoton : '+ Nuevo'}"></span>
+            <span th:text="${textoBoton != null ? #strings.replace(textoBoton, '+ ', '') : 'Nuevo'}"></span>
         </a>
     </div>
 
