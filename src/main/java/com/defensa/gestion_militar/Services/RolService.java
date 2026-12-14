@@ -7,6 +7,9 @@ import com.defensa.gestion_militar.Entity.RolEntity;
 import com.defensa.gestion_militar.Entity.UsuarioEntity;
 import com.defensa.gestion_militar.Enum.Accion;
 import com.defensa.gestion_militar.Enum.Recurso;
+import com.defensa.gestion_militar.Exceptions.AccesoDenegadoException;
+import com.defensa.gestion_militar.Exceptions.RecursosNoEncontradoException;
+import com.defensa.gestion_militar.Exceptions.ReglaNegocioException;
 import com.defensa.gestion_militar.Mappers.RolMapper;
 import com.defensa.gestion_militar.Repositorios.Repo_Permisos;
 import com.defensa.gestion_militar.Repositorios.Repo_Roles;
@@ -71,14 +74,14 @@ public class RolService {
     public RolResponseDTO obtenerRolPorId(Long idEjecutor, Long idRol) {
         validarPermiso(idEjecutor, Accion.CONSULTAR);
         RolEntity rol = repoRoles.findById(idRol)
-                .orElseThrow(() -> new RuntimeException("No se encontró ningún rol con ID: " + idRol));
+                .orElseThrow(() -> new RecursosNoEncontradoException("No se encontró ningún rol con ID: " + idRol));
         return rolMapper.toDTO(rol);
     }
 
     public RolEntity obtenerEntidadPorId(Long idEjecutor, Long idRol) {
         validarPermiso(idEjecutor, Accion.CONSULTAR);
         return repoRoles.findById(idRol)
-                .orElseThrow(() -> new RuntimeException("No se encontró ningún rol con ID: " + idRol));
+                .orElseThrow(() -> new RecursosNoEncontradoException("No se encontró ningún rol con ID: " + idRol));
     }
 
     @Transactional
@@ -86,7 +89,7 @@ public class RolService {
         validarPermiso(idEjecutor, Accion.CREAR);
 
         if (dto.nombre() == null || dto.nombre().isBlank()) {
-            throw new RuntimeException("El nombre del rol es obligatorio.");
+            throw new ReglaNegocioException("El nombre del rol es obligatorio.");
         }
 
         String nombreFormateado = dto.nombre().trim().toUpperCase();
@@ -95,7 +98,7 @@ public class RolService {
         }
 
         if (repoRoles.findByNombre(nombreFormateado).isPresent()) {
-            throw new RuntimeException("Ya existe un rol con el nombre: " + nombreFormateado);
+            throw new ReglaNegocioException("Ya existe un rol con el nombre: " + nombreFormateado);
         }
 
         Set<PermisoEntity> permisos = new HashSet<>();
@@ -118,7 +121,7 @@ public class RolService {
         validarPermiso(idEjecutor, Accion.MODIFICAR);
 
         RolEntity rol = repoRoles.findById(idRol)
-                .orElseThrow(() -> new RuntimeException("El rol con ID " + idRol + " no existe."));
+                .orElseThrow(() -> new RecursosNoEncontradoException("El rol con ID " + idRol + " no existe."));
 
         if (dto.nombre() != null && !dto.nombre().isBlank()) {
             String nombreFormateado = dto.nombre().trim().toUpperCase();
@@ -127,7 +130,7 @@ public class RolService {
             }
             if (!rol.getNombre().equalsIgnoreCase(nombreFormateado)
                     && repoRoles.findByNombre(nombreFormateado).isPresent()) {
-                throw new RuntimeException("Ya existe otro rol con el nombre: " + nombreFormateado);
+                throw new ReglaNegocioException("Ya existe otro rol con el nombre: " + nombreFormateado);
             }
             rol.setNombre(nombreFormateado);
         }
@@ -151,16 +154,16 @@ public class RolService {
         validarPermiso(idEjecutor, Accion.BORRAR);
 
         RolEntity rol = repoRoles.findById(idRol)
-                .orElseThrow(() -> new RuntimeException("El rol con ID " + idRol + " no existe."));
+                .orElseThrow(() -> new RecursosNoEncontradoException("El rol con ID " + idRol + " no existe."));
 
         if ("ROLE_OFICIAL".equals(rol.getNombre()) || "ROLE_SUBOFICIAL".equals(rol.getNombre())
                 || "ROLE_SOLDADO".equals(rol.getNombre())) {
-            throw new RuntimeException("No se pueden dar de baja los roles base del sistema (" + rol.getNombre() + ").");
+            throw new ReglaNegocioException("No se pueden dar de baja los roles base del sistema (" + rol.getNombre() + ").");
         }
 
         // Regla de Integridad Operativa: No dar de baja roles asignados a usuarios activos
         if (repoUsuarios.existsByRol_Id(idRol)) {
-            throw new RuntimeException("Acción denegada: Existen usuarios asignados a este rol. Debe reasignarlos a otro rol antes de darlo de baja.");
+            throw new ReglaNegocioException("Acción denegada: Existen usuarios asignados a este rol. Debe reasignarlos a otro rol antes de darlo de baja.");
         }
 
         rol.setEstado(false);
@@ -172,7 +175,7 @@ public class RolService {
         validarPermiso(idEjecutor, Accion.MODIFICAR);
 
         RolEntity rol = repoRoles.findById(idRol)
-                .orElseThrow(() -> new RuntimeException("El rol con ID " + idRol + " no existe."));
+                .orElseThrow(() -> new RecursosNoEncontradoException("El rol con ID " + idRol + " no existe."));
 
         rol.setEstado(true);
         repoRoles.save(rol);
@@ -194,10 +197,10 @@ public class RolService {
 
     private void validarPermiso(Long idEjecutor, Accion accion) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idEjecutor)
-                .orElseThrow(() -> new RuntimeException("Usuario ejecutor no encontrado."));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado."));
 
         if (!ejecutor.tienePermiso(Recurso.ROL, accion)) {
-            throw new RuntimeException("Acceso Denegado: No tiene permisos de " + accion.getLabel() + " sobre Roles.");
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos de " + accion.getLabel() + " sobre Roles.");
         }
     }
 }

@@ -44,12 +44,8 @@ public class CompaniaController {
     @PostMapping("/consultar")
     public String obtenerCompaniaPorId(@RequestParam("id") Long id, Model model) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            CompaniaResponseDTO companiaEncontrada = companiaService.obtenerCompaniaPorId(usuario.getId(), id);
-            model.addAttribute("compania", companiaEncontrada);
-        } catch (Exception e) {
-            model.addAttribute("error", e.getMessage());
-        }
+        CompaniaResponseDTO companiaEncontrada = companiaService.obtenerCompaniaPorId(usuario.getId(), id);
+        model.addAttribute("compania", companiaEncontrada);
         model.addAttribute("companias", companiaService.listarCompaniasPaginadas(null, 0, 10, "id", "asc"));
         model.addAttribute("estado", null);
         model.addAttribute("sortBy", "id");
@@ -61,12 +57,8 @@ public class CompaniaController {
     @GetMapping("/reactivar")
     public String reactivarCompania(@RequestParam("id") Long id, RedirectAttributes ra) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            companiaService.reactivarCompania(usuario.getId(), id);
-            ra.addFlashAttribute("mensaje", "Compañía con ID " + id + " reactivada con éxito (Alta lógica).");
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "Error al reactivar compañía: " + e.getMessage());
-        }
+        companiaService.reactivarCompania(usuario.getId(), id);
+        ra.addFlashAttribute("mensaje", "Compañía con ID " + id + " reactivada con éxito (Alta lógica).");
         return "redirect:/api/compania/consultar";
     }
 
@@ -85,14 +77,9 @@ public class CompaniaController {
     public String agregarCompania(@ModelAttribute("nuevaCompania") CompaniaRequestDTO companiaDTO,
             RedirectAttributes redirectAttributes) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            companiaService.guardarCompania(usuario.getId(), companiaDTO);
-            redirectAttributes.addFlashAttribute("mensaje", "Compañía militar registrada con éxito.");
-            return "redirect:/api/compania/consultar";
-        } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Error al registrar: " + e.getMessage());
-            return "redirect:/api/compania/agregar";
-        }
+        companiaService.guardarCompania(usuario.getId(), companiaDTO);
+        redirectAttributes.addFlashAttribute("mensaje", "Compañía militar registrada con éxito.");
+        return "redirect:/api/compania/consultar";
     }
 
     // ==========================================
@@ -104,11 +91,7 @@ public class CompaniaController {
         CompaniaResponseDTO dto = new CompaniaResponseDTO();
         if (id != null) {
             UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-            try {
-                dto = companiaService.obtenerCompaniaPorId(usuario.getId(), id);
-            } catch (Exception e) {
-                model.addAttribute("error", e.getMessage());
-            }
+            dto = companiaService.obtenerCompaniaPorId(usuario.getId(), id);
         }
         model.addAttribute("companiaDto", dto);
         model.addAttribute("targetAction", "/api/compania/editar");
@@ -121,15 +104,10 @@ public class CompaniaController {
             @RequestParam("actividadPrincipal") String actividadPrincipal,
             RedirectAttributes ra) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            CompaniaRequestDTO dto = new CompaniaRequestDTO(actividadPrincipal);
-            companiaService.editarCompania(usuario.getId(), id, dto);
-            ra.addFlashAttribute("mensaje", "Compañía actualizada con éxito.");
-            return "redirect:/api/compania/consultar";
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "Error al actualizar: " + e.getMessage());
-            return "redirect:/api/compania/editar?id=" + id;
-        }
+        CompaniaRequestDTO dto = new CompaniaRequestDTO(actividadPrincipal);
+        companiaService.editarCompania(usuario.getId(), id, dto);
+        ra.addFlashAttribute("mensaje", "Compañía actualizada con éxito.");
+        return "redirect:/api/compania/consultar";
     }
 
     // ==========================================
@@ -141,10 +119,8 @@ public class CompaniaController {
         String detalle = null;
         if (id != null) {
             UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-            try {
-                CompaniaResponseDTO c = companiaService.obtenerCompaniaPorId(usuario.getId(), id);
-                detalle = "Compañía: " + c.actividadPrincipal() + " (ID: #" + c.id() + ")";
-            } catch (Exception ignored) {}
+            CompaniaResponseDTO c = companiaService.obtenerCompaniaPorId(usuario.getId(), id);
+            detalle = "Compañía: " + c.actividadPrincipal() + " (ID: #" + c.id() + ")";
         }
         model.addAttribute("id", id);
         model.addAttribute("detalleElemento", detalle);
@@ -155,12 +131,8 @@ public class CompaniaController {
     @PostMapping("/eliminar")
     public String eliminarCompania(@RequestParam("id") Long id, RedirectAttributes ra) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            companiaService.eliminarCompania(usuario.getId(), id);
-            ra.addFlashAttribute("mensaje", "Compañía con ID " + id + " dada de baja con éxito (Baja lógica).");
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", e.getMessage());
-        }
+        companiaService.eliminarCompania(usuario.getId(), id);
+        ra.addFlashAttribute("mensaje", "Compañía con ID " + id + " dada de baja con éxito (Baja lógica).");
         return "redirect:/api/compania/consultar";
     }
 }

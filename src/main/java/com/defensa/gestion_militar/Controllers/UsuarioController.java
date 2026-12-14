@@ -40,16 +40,8 @@ public class UsuarioController {
     @PostMapping("/consultar")
     public String obtenerUsuarioPorId(@RequestParam("id") Long id, Model model) {
         UsuarioEntity usuarioAdmin = usuariosService.obtenerUsuarioLogueado();
-        try {
-            UsuarioResponseDTO usuarioEncontrado = usuariosService.obtenerUserPorId(usuarioAdmin.getId(), id);
-            if (usuarioEncontrado != null) {
-                model.addAttribute("usuario", usuarioEncontrado);
-            } else {
-                model.addAttribute("error", "No se encontró ningún usuario con el ID: " + id);
-            }
-        } catch (Exception e) {
-            model.addAttribute("error", e.getMessage());
-        }
+        UsuarioResponseDTO usuarioEncontrado = usuariosService.obtenerUserPorId(usuarioAdmin.getId(), id);
+        model.addAttribute("usuario", usuarioEncontrado);
         model.addAttribute("usuarios", usuariosService.listarUsuariosPaginados(null, 0, 10, "id", "asc"));
         model.addAttribute("estado", null);
         model.addAttribute("sortBy", "id");
@@ -61,12 +53,8 @@ public class UsuarioController {
     @GetMapping("/reactivar")
     public String reactivarUsuario(@RequestParam("id") Long id, RedirectAttributes ra) {
         UsuarioEntity usuarioLogueado = usuariosService.obtenerUsuarioLogueado();
-        try {
-            usuariosService.reactivarUsuario(usuarioLogueado.getId(), id);
-            ra.addFlashAttribute("mensaje", "Efectivo con ID " + id + " reactivado con éxito (Alta lógica).");
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "No se pudo reactivar: " + e.getMessage());
-        }
+        usuariosService.reactivarUsuario(usuarioLogueado.getId(), id);
+        ra.addFlashAttribute("mensaje", "Efectivo con ID " + id + " reactivado con éxito (Alta lógica).");
         return "redirect:/api/usuario/consultar";
     }
 
@@ -84,15 +72,10 @@ public class UsuarioController {
     @PostMapping("/agregar")
     public String guardarNuevoUsuario(@ModelAttribute("usuarioDto") UsuarioRegistradoRequestDTO dto,
             RedirectAttributes ra) {
-        try {
-            UsuarioEntity usuarioLogueado = usuariosService.obtenerUsuarioLogueado();
-            usuariosService.guardarUsuario(usuarioLogueado.getId(), dto);
-            ra.addFlashAttribute("mensaje", "Usuario registrado correctamente.");
-            return "redirect:/api/usuario/consultar";
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "Error al registrar: " + e.getMessage());
-            return "redirect:/api/usuario/agregar";
-        }
+        UsuarioEntity usuarioLogueado = usuariosService.obtenerUsuarioLogueado();
+        usuariosService.guardarUsuario(usuarioLogueado.getId(), dto);
+        ra.addFlashAttribute("mensaje", "Usuario registrado correctamente.");
+        return "redirect:/api/usuario/consultar";
     }
 
     // ==========================================
@@ -104,11 +87,7 @@ public class UsuarioController {
         UsuarioResponseDTO dto = new UsuarioResponseDTO();
         if (id != null) {
             UsuarioEntity usuarioLogueado = usuariosService.obtenerUsuarioLogueado();
-            try {
-                dto = usuariosService.obtenerUserPorId(usuarioLogueado.getId(), id);
-            } catch (Exception e) {
-                model.addAttribute("error", e.getMessage());
-            }
+            dto = usuariosService.obtenerUserPorId(usuarioLogueado.getId(), id);
         }
         model.addAttribute("usuarioDto", dto);
         model.addAttribute("targetAction", "/api/usuario/editar");
@@ -124,17 +103,12 @@ public class UsuarioController {
             @RequestParam("tipoUsuario") String tipoUsuario,
             @RequestParam(value = "nuevaPass", required = false) String nuevaPass,
             RedirectAttributes ra) {
-        try {
-            UsuarioEntity usuarioLogueado = usuariosService.obtenerUsuarioLogueado();
-            UsuarioRegistradoRequestDTO dto = new UsuarioRegistradoRequestDTO(
-                    nombre, apellido, email, "", tipoUsuario, null, null, null);
-            usuariosService.editarUsuario(usuarioLogueado.getId(), id, dto, nuevaPass);
-            ra.addFlashAttribute("mensaje", "Usuario con ID " + id + " actualizado con éxito.");
-            return "redirect:/api/usuario/consultar";
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "Error al actualizar: " + e.getMessage());
-            return "redirect:/api/usuario/editar?id=" + id;
-        }
+        UsuarioEntity usuarioLogueado = usuariosService.obtenerUsuarioLogueado();
+        UsuarioRegistradoRequestDTO dto = new UsuarioRegistradoRequestDTO(
+                nombre, apellido, email, "", tipoUsuario, null, null, null);
+        usuariosService.editarUsuario(usuarioLogueado.getId(), id, dto, nuevaPass);
+        ra.addFlashAttribute("mensaje", "Usuario con ID " + id + " actualizado con éxito.");
+        return "redirect:/api/usuario/consultar";
     }
 
     // ==========================================
@@ -146,12 +120,10 @@ public class UsuarioController {
         String detalle = null;
         if (id != null) {
             UsuarioEntity usuarioLogueado = usuariosService.obtenerUsuarioLogueado();
-            try {
-                UsuarioResponseDTO u = usuariosService.obtenerUserPorId(usuarioLogueado.getId(), id);
-                if (u != null) {
-                    detalle = u.nombre() + " " + u.apellido() + " (" + u.email() + ") - Rango: " + u.tipoUsuario();
-                }
-            } catch (Exception ignored) {}
+            UsuarioResponseDTO u = usuariosService.obtenerUserPorId(usuarioLogueado.getId(), id);
+            if (u != null) {
+                detalle = u.nombre() + " " + u.apellido() + " (" + u.email() + ") - Rango: " + u.tipoUsuario();
+            }
         }
         model.addAttribute("id", id);
         model.addAttribute("detalleElemento", detalle);
@@ -162,12 +134,8 @@ public class UsuarioController {
     @PostMapping("/eliminar")
     public String eliminarUsuario(@RequestParam("id") Long id, RedirectAttributes ra) {
         UsuarioEntity usuarioLogueado = usuariosService.obtenerUsuarioLogueado();
-        try {
-            usuariosService.eliminarUsuario(usuarioLogueado.getId(), id);
-            ra.addFlashAttribute("mensaje", "Efectivo con ID " + id + " dado de baja con éxito (Baja lógica).");
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "No se pudo eliminar: " + e.getMessage());
-        }
+        usuariosService.eliminarUsuario(usuarioLogueado.getId(), id);
+        ra.addFlashAttribute("mensaje", "Efectivo con ID " + id + " dado de baja con éxito (Baja lógica).");
         return "redirect:/api/usuario/consultar";
     }
 }

@@ -6,6 +6,9 @@ import com.defensa.gestion_militar.Entity.ServiciosEntity;
 import com.defensa.gestion_militar.Entity.UsuarioEntity;
 import com.defensa.gestion_militar.Enum.Accion;
 import com.defensa.gestion_militar.Enum.Recurso;
+import com.defensa.gestion_militar.Exceptions.AccesoDenegadoException;
+import com.defensa.gestion_militar.Exceptions.RecursosNoEncontradoException;
+import com.defensa.gestion_militar.Exceptions.ReglaNegocioException;
 import com.defensa.gestion_militar.Mappers.ServiciosMapper;
 import com.defensa.gestion_militar.Repositorios.Repo_RealizarServicio;
 import com.defensa.gestion_militar.Repositorios.Repo_Servicios;
@@ -121,39 +124,39 @@ public class ServicioService {
 
     public ServiciosResponseDTO obtenerServicioPorId(Long idAdmin, Long idServicio) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
         if (!ejecutor.tienePermiso(Recurso.SERVICIO, Accion.CONSULTAR)) {
-            throw new RuntimeException("Acceso Denegado: No tiene permisos para consultar servicios militares.");
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para consultar servicios militares.");
         }
 
         if (ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
             boolean asignado = repo_realizarServicio.findByUsuarioId(ejecutor.getId()).stream()
                     .anyMatch(r -> r.getServicio() != null && r.getServicio().getId().equals(idServicio));
             if (!asignado) {
-                throw new RuntimeException(
+                throw new AccesoDenegadoException(
                         "Acceso restringido: Como soldado solo puedes consultar tus propios servicios asignados.");
             }
         }
 
         return repo_serv.findById(idServicio)
                 .map(serviciosMapper::toDTO)
-                .orElseThrow(() -> new RuntimeException("Servicio no encontrado con ID: " + idServicio));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Servicio no encontrado con ID: " + idServicio));
     }
 
     public void guardarServicio(Long idAdmin, ServiciosRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
         if (!ejecutor.tienePermiso(Recurso.SERVICIO, Accion.CREAR)) {
-            throw new RuntimeException("Acceso Denegado: Su rol no permite crear servicios.");
+            throw new AccesoDenegadoException("Acceso Denegado: Su rol no permite crear servicios.");
         }
 
         if (dto.nombreServicio() == null || dto.nombreServicio().trim().length() < 3) {
-            throw new RuntimeException("El nombre del servicio debe tener al menos 3 caracteres.");
+            throw new ReglaNegocioException("El nombre del servicio debe tener al menos 3 caracteres.");
         }
         if (dto.descripcionServicio() == null || dto.descripcionServicio().trim().isEmpty()) {
-            throw new RuntimeException("No se puede registrar un servicio sin descripción.");
+            throw new ReglaNegocioException("No se puede registrar un servicio sin descripción.");
         }
 
         ServiciosEntity entidad = serviciosMapper.toEntity(dto);
@@ -162,10 +165,10 @@ public class ServicioService {
 
     public void eliminarServicio(Long idAdmin, Long idServicio) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
         if (!ejecutor.tienePermiso(Recurso.SERVICIO, Accion.BORRAR)) {
-            throw new RuntimeException("Acceso Denegado: No tiene permisos para eliminar servicios militares.");
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para eliminar servicios militares.");
         }
 
         boolean loEstoyRealizando = ejecutor.getServiciosRealizados() != null
@@ -173,51 +176,51 @@ public class ServicioService {
                         .anyMatch(rs -> rs.getServicio() != null && rs.getServicio().getId().equals(idServicio));
 
         if (loEstoyRealizando) {
-            throw new RuntimeException("Denegado: No puedes eliminar un servicio que tienes asignado personalmente.");
+            throw new ReglaNegocioException("Denegado: No puedes eliminar un servicio que tienes asignado personalmente.");
         }
 
         // Regla de Integridad Operativa: No dar de baja servicios asignados a efectivos
         // militares
         List<UsuarioEntity> usuariosConServicio = repoUsuarios.findByServiciosRealizados_Servicio_Id(idServicio);
         if (!usuariosConServicio.isEmpty()) {
-            throw new RuntimeException("Acción denegada: Existen " + usuariosConServicio.size() +
+            throw new ReglaNegocioException("Acción denegada: Existen " + usuariosConServicio.size() +
                     " efectivos militares que tienen asignado este servicio. No puede darse de baja mientras esté en ejecución.");
         }
 
         ServiciosEntity servicio = repo_serv.findById(idServicio)
-                .orElseThrow(() -> new RuntimeException("El servicio que desea borrar ya no existe."));
+                .orElseThrow(() -> new RecursosNoEncontradoException("El servicio que desea borrar ya no existe."));
         servicio.setEstado(false);
         repo_serv.save(servicio);
     }
 
     public void reactivarServicio(Long idAdmin, Long idServicio) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
         if (!ejecutor.tienePermiso(Recurso.SERVICIO, Accion.MODIFICAR)) {
-            throw new RuntimeException("Acceso Denegado: No tiene permisos para reactivar servicios militares.");
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para reactivar servicios militares.");
         }
 
         ServiciosEntity servicio = repo_serv.findById(idServicio)
-                .orElseThrow(() -> new RuntimeException("Servicio no encontrado con ID: " + idServicio));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Servicio no encontrado con ID: " + idServicio));
         servicio.setEstado(true);
         repo_serv.save(servicio);
     }
 
     public void editarServicio(Long idAdmin, Long idServicio, ServiciosRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
         if (!ejecutor.tienePermiso(Recurso.SERVICIO, Accion.MODIFICAR)) {
-            throw new RuntimeException("Acceso Denegado: No tiene permisos para editar servicios militares.");
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para editar servicios militares.");
         }
 
         if (dto.nombreServicio() == null || dto.nombreServicio().trim().isEmpty()) {
-            throw new RuntimeException("El nuevo nombre del servicio no puede estar vacío.");
+            throw new ReglaNegocioException("El nuevo nombre del servicio no puede estar vacío.");
         }
 
         ServiciosEntity servicioExistente = repo_serv.findById(idServicio)
-                .orElseThrow(() -> new RuntimeException("Servicio no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Servicio no encontrado"));
 
         serviciosMapper.updateEntity(servicioExistente, dto);
         repo_serv.save(servicioExistente);

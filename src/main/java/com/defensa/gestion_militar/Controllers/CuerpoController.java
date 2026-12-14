@@ -44,12 +44,8 @@ public class CuerpoController {
     @PostMapping("/consultar")
     public String obtenerCuerpoPorId(@RequestParam("id") Long id, Model model) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            CuerpoResponseDTO cuerpoEncontrado = cuerpoService.obtenerCuerpoPorId(usuario.getId(), id);
-            model.addAttribute("cuerpo", cuerpoEncontrado);
-        } catch (Exception e) {
-            model.addAttribute("error", e.getMessage());
-        }
+        CuerpoResponseDTO cuerpoEncontrado = cuerpoService.obtenerCuerpoPorId(usuario.getId(), id);
+        model.addAttribute("cuerpo", cuerpoEncontrado);
         model.addAttribute("cuerpos", cuerpoService.listarCuerposPaginados(null, 0, 10, "id", "asc"));
         model.addAttribute("estado", null);
         model.addAttribute("sortBy", "id");
@@ -61,12 +57,8 @@ public class CuerpoController {
     @GetMapping("/reactivar")
     public String reactivarCuerpo(@RequestParam("id") Long id, RedirectAttributes ra) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            cuerpoService.reactivarCuerpo(usuario.getId(), id);
-            ra.addFlashAttribute("mensaje", "Cuerpo militar con ID " + id + " reactivado con éxito (Alta lógica).");
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "Error al reactivar cuerpo militar: " + e.getMessage());
-        }
+        cuerpoService.reactivarCuerpo(usuario.getId(), id);
+        ra.addFlashAttribute("mensaje", "Cuerpo militar con ID " + id + " reactivado con éxito (Alta lógica).");
         return "redirect:/api/cuerpo/consultar";
     }
 
@@ -85,14 +77,9 @@ public class CuerpoController {
     public String agregarCuerpo(@ModelAttribute("nuevoCuerpo") CuerpoRequestDTO cuerpoDTO,
             RedirectAttributes redirectAttributes) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            cuerpoService.guardarCuerpo(usuario.getId(), cuerpoDTO);
-            redirectAttributes.addFlashAttribute("mensaje", "Cuerpo militar registrado con éxito.");
-            return "redirect:/api/cuerpo/consultar";
-        } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Error al registrar: " + e.getMessage());
-            return "redirect:/api/cuerpo/agregar";
-        }
+        cuerpoService.guardarCuerpo(usuario.getId(), cuerpoDTO);
+        redirectAttributes.addFlashAttribute("mensaje", "Cuerpo militar registrado con éxito.");
+        return "redirect:/api/cuerpo/consultar";
     }
 
     // ==========================================
@@ -104,11 +91,7 @@ public class CuerpoController {
         CuerpoResponseDTO dto = new CuerpoResponseDTO();
         if (id != null) {
             UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-            try {
-                dto = cuerpoService.obtenerCuerpoPorId(usuario.getId(), id);
-            } catch (Exception e) {
-                model.addAttribute("error", e.getMessage());
-            }
+            dto = cuerpoService.obtenerCuerpoPorId(usuario.getId(), id);
         }
         model.addAttribute("cuerpoDto", dto);
         model.addAttribute("targetAction", "/api/cuerpo/editar");
@@ -121,15 +104,10 @@ public class CuerpoController {
             @RequestParam("denominacionCuerpo") String denominacionCuerpo,
             RedirectAttributes ra) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            CuerpoRequestDTO dto = new CuerpoRequestDTO(denominacionCuerpo);
-            cuerpoService.editarCuerpo(usuario.getId(), id, dto);
-            ra.addFlashAttribute("mensaje", "Cuerpo actualizado con éxito.");
-            return "redirect:/api/cuerpo/consultar";
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "Error al actualizar: " + e.getMessage());
-            return "redirect:/api/cuerpo/editar?id=" + id;
-        }
+        CuerpoRequestDTO dto = new CuerpoRequestDTO(denominacionCuerpo);
+        cuerpoService.editarCuerpo(usuario.getId(), id, dto);
+        ra.addFlashAttribute("mensaje", "Cuerpo actualizado con éxito.");
+        return "redirect:/api/cuerpo/consultar";
     }
 
     // ==========================================
@@ -141,10 +119,8 @@ public class CuerpoController {
         String detalle = null;
         if (id != null) {
             UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-            try {
-                CuerpoResponseDTO c = cuerpoService.obtenerCuerpoPorId(usuario.getId(), id);
-                detalle = "Cuerpo: " + c.denominacionCuerpo() + " (ID: #" + c.id() + ")";
-            } catch (Exception ignored) {}
+            CuerpoResponseDTO c = cuerpoService.obtenerCuerpoPorId(usuario.getId(), id);
+            detalle = "Cuerpo: " + c.denominacionCuerpo() + " (ID: #" + c.id() + ")";
         }
         model.addAttribute("id", id);
         model.addAttribute("detalleElemento", detalle);
@@ -155,12 +131,8 @@ public class CuerpoController {
     @PostMapping("/eliminar")
     public String eliminarCuerpo(@RequestParam("id") Long id, RedirectAttributes ra) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            cuerpoService.eliminarCuerpo(usuario.getId(), id);
-            ra.addFlashAttribute("mensaje", "Cuerpo militar con ID " + id + " dado de baja con éxito (Baja lógica).");
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", e.getMessage());
-        }
+        cuerpoService.eliminarCuerpo(usuario.getId(), id);
+        ra.addFlashAttribute("mensaje", "Cuerpo militar con ID " + id + " dado de baja con éxito (Baja lógica).");
         return "redirect:/api/cuerpo/consultar";
     }
 }

@@ -44,12 +44,8 @@ public class ServicioController {
     @PostMapping("/consultar")
     public String obtenerServicioPorId(@RequestParam("id") Long id, Model model) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            ServiciosResponseDTO servicioEncontrado = servicioService.obtenerServicioPorId(usuario.getId(), id);
-            model.addAttribute("servicio", servicioEncontrado);
-        } catch (Exception e) {
-            model.addAttribute("error", e.getMessage());
-        }
+        ServiciosResponseDTO servicioEncontrado = servicioService.obtenerServicioPorId(usuario.getId(), id);
+        model.addAttribute("servicio", servicioEncontrado);
         model.addAttribute("servicios", servicioService.listarServiciosPaginados(null, 0, 10, "id", "asc"));
         model.addAttribute("estado", null);
         model.addAttribute("sortBy", "id");
@@ -61,12 +57,8 @@ public class ServicioController {
     @GetMapping("/reactivar")
     public String reactivarServicio(@RequestParam("id") Long id, RedirectAttributes ra) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            servicioService.reactivarServicio(usuario.getId(), id);
-            ra.addFlashAttribute("mensaje", "Servicio con ID " + id + " reactivado con éxito (Alta lógica).");
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "Error al reactivar servicio: " + e.getMessage());
-        }
+        servicioService.reactivarServicio(usuario.getId(), id);
+        ra.addFlashAttribute("mensaje", "Servicio con ID " + id + " reactivado con éxito (Alta lógica).");
         return "redirect:/api/servicio/consultar";
     }
 
@@ -88,15 +80,10 @@ public class ServicioController {
             @RequestParam("rango") Integer rango,
             RedirectAttributes redirectAttributes) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            ServiciosRequestDTO dto = new ServiciosRequestDTO(nombreServicio, descripcionServicio, rango);
-            servicioService.guardarServicio(usuario.getId(), dto);
-            redirectAttributes.addFlashAttribute("mensaje", "Servicio registrado con éxito.");
-            return "redirect:/api/servicio/consultar";
-        } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Error al registrar: " + e.getMessage());
-            return "redirect:/api/servicio/agregar";
-        }
+        ServiciosRequestDTO dto = new ServiciosRequestDTO(nombreServicio, descripcionServicio, rango);
+        servicioService.guardarServicio(usuario.getId(), dto);
+        redirectAttributes.addFlashAttribute("mensaje", "Servicio registrado con éxito.");
+        return "redirect:/api/servicio/consultar";
     }
 
     // ==========================================
@@ -108,11 +95,7 @@ public class ServicioController {
         ServiciosResponseDTO dto = new ServiciosResponseDTO();
         if (id != null) {
             UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-            try {
-                dto = servicioService.obtenerServicioPorId(usuario.getId(), id);
-            } catch (Exception e) {
-                model.addAttribute("error", e.getMessage());
-            }
+            dto = servicioService.obtenerServicioPorId(usuario.getId(), id);
         }
         model.addAttribute("servicioDto", dto);
         model.addAttribute("targetAction", "/api/servicio/editar");
@@ -127,15 +110,10 @@ public class ServicioController {
             @RequestParam("rango") Integer rango,
             RedirectAttributes ra) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            ServiciosRequestDTO dto = new ServiciosRequestDTO(nombreServicio, descripcionServicio, rango);
-            servicioService.editarServicio(usuario.getId(), id, dto);
-            ra.addFlashAttribute("mensaje", "Servicio actualizado con éxito.");
-            return "redirect:/api/servicio/consultar";
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "Error al actualizar: " + e.getMessage());
-            return "redirect:/api/servicio/editar?id=" + id;
-        }
+        ServiciosRequestDTO dto = new ServiciosRequestDTO(nombreServicio, descripcionServicio, rango);
+        servicioService.editarServicio(usuario.getId(), id, dto);
+        ra.addFlashAttribute("mensaje", "Servicio actualizado con éxito.");
+        return "redirect:/api/servicio/consultar";
     }
 
     // ==========================================
@@ -147,10 +125,8 @@ public class ServicioController {
         String detalle = null;
         if (id != null) {
             UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-            try {
-                ServiciosResponseDTO s = servicioService.obtenerServicioPorId(usuario.getId(), id);
-                detalle = "Servicio: " + s.nombreServicio() + " (ID: #" + s.id() + ")";
-            } catch (Exception ignored) {}
+            ServiciosResponseDTO s = servicioService.obtenerServicioPorId(usuario.getId(), id);
+            detalle = "Servicio: " + s.nombreServicio() + " (ID: #" + s.id() + ")";
         }
         model.addAttribute("id", id);
         model.addAttribute("detalleElemento", detalle);
@@ -161,12 +137,8 @@ public class ServicioController {
     @PostMapping("/eliminar")
     public String eliminarServicio(@RequestParam("id") Long id, RedirectAttributes ra) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            servicioService.eliminarServicio(usuario.getId(), id);
-            ra.addFlashAttribute("mensaje", "Servicio con ID " + id + " dado de baja con éxito (Baja lógica).");
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", e.getMessage());
-        }
+        servicioService.eliminarServicio(usuario.getId(), id);
+        ra.addFlashAttribute("mensaje", "Servicio con ID " + id + " dado de baja con éxito (Baja lógica).");
         return "redirect:/api/servicio/consultar";
     }
 }

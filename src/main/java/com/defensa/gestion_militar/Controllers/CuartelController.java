@@ -44,12 +44,8 @@ public class CuartelController {
     @PostMapping("/consultar")
     public String obtenerCuartelPorId(@RequestParam("id") Long id, Model model) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            CuartelResponseDTO cuartelEncontrado = cuartelService.obtenerCuartelPorId(usuario.getId(), id);
-            model.addAttribute("cuartel", cuartelEncontrado);
-        } catch (Exception e) {
-            model.addAttribute("error", e.getMessage());
-        }
+        CuartelResponseDTO cuartelEncontrado = cuartelService.obtenerCuartelPorId(usuario.getId(), id);
+        model.addAttribute("cuartel", cuartelEncontrado);
         model.addAttribute("cuarteles", cuartelService.listarCuartelesPaginados(null, 0, 10, "id", "asc"));
         model.addAttribute("estado", null);
         model.addAttribute("sortBy", "id");
@@ -61,12 +57,8 @@ public class CuartelController {
     @GetMapping("/reactivar")
     public String reactivarCuartel(@RequestParam("id") Long id, RedirectAttributes ra) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            cuartelService.reactivarCuartel(usuario.getId(), id);
-            ra.addFlashAttribute("mensaje", "Cuartel con ID " + id + " reactivado con éxito (Alta lógica).");
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "Error al reactivar cuartel: " + e.getMessage());
-        }
+        cuartelService.reactivarCuartel(usuario.getId(), id);
+        ra.addFlashAttribute("mensaje", "Cuartel con ID " + id + " reactivado con éxito (Alta lógica).");
         return "redirect:/api/cuartel/consultar";
     }
 
@@ -85,14 +77,9 @@ public class CuartelController {
     public String agregarCuartel(@ModelAttribute("nuevoCuartel") CuartelRequestDTO cuartelDTO,
             RedirectAttributes redirectAttributes) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            cuartelService.guardarCuartel(usuario.getId(), cuartelDTO);
-            redirectAttributes.addFlashAttribute("mensaje", "Cuartel militar registrado con éxito.");
-            return "redirect:/api/cuartel/consultar";
-        } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Error al registrar: " + e.getMessage());
-            return "redirect:/api/cuartel/agregar";
-        }
+        cuartelService.guardarCuartel(usuario.getId(), cuartelDTO);
+        redirectAttributes.addFlashAttribute("mensaje", "Cuartel militar registrado con éxito.");
+        return "redirect:/api/cuartel/consultar";
     }
 
     // ==========================================
@@ -104,11 +91,7 @@ public class CuartelController {
         CuartelResponseDTO dto = new CuartelResponseDTO();
         if (id != null) {
             UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-            try {
-                dto = cuartelService.obtenerCuartelPorId(usuario.getId(), id);
-            } catch (Exception e) {
-                model.addAttribute("error", e.getMessage());
-            }
+            dto = cuartelService.obtenerCuartelPorId(usuario.getId(), id);
         }
         model.addAttribute("cuartelDto", dto);
         model.addAttribute("targetAction", "/api/cuartel/editar");
@@ -122,15 +105,10 @@ public class CuartelController {
             @RequestParam("ubicacion") String ubicacion,
             RedirectAttributes ra) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            CuartelRequestDTO dto = new CuartelRequestDTO(nombreCuartel, ubicacion);
-            cuartelService.editarCuartel(usuario.getId(), id, dto);
-            ra.addFlashAttribute("mensaje", "Cuartel actualizado con éxito.");
-            return "redirect:/api/cuartel/consultar";
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "Error al actualizar: " + e.getMessage());
-            return "redirect:/api/cuartel/editar?id=" + id;
-        }
+        CuartelRequestDTO dto = new CuartelRequestDTO(nombreCuartel, ubicacion);
+        cuartelService.editarCuartel(usuario.getId(), id, dto);
+        ra.addFlashAttribute("mensaje", "Cuartel actualizado con éxito.");
+        return "redirect:/api/cuartel/consultar";
     }
 
     // ==========================================
@@ -142,10 +120,8 @@ public class CuartelController {
         String detalle = null;
         if (id != null) {
             UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-            try {
-                CuartelResponseDTO c = cuartelService.obtenerCuartelPorId(usuario.getId(), id);
-                detalle = "Cuartel: " + c.nombreCuartel() + " (ID: #" + c.id() + ")";
-            } catch (Exception ignored) {}
+            CuartelResponseDTO c = cuartelService.obtenerCuartelPorId(usuario.getId(), id);
+            detalle = "Cuartel: " + c.nombreCuartel() + " (ID: #" + c.id() + ")";
         }
         model.addAttribute("id", id);
         model.addAttribute("detalleElemento", detalle);
@@ -156,12 +132,8 @@ public class CuartelController {
     @PostMapping("/eliminar")
     public String eliminarCuartel(@RequestParam("id") Long id, RedirectAttributes ra) {
         UsuarioEntity usuario = usuariosService.obtenerUsuarioLogueado();
-        try {
-            cuartelService.eliminarCuartel(usuario.getId(), id);
-            ra.addFlashAttribute("mensaje", "Cuartel con ID " + id + " dado de baja con éxito (Baja lógica).");
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", e.getMessage());
-        }
+        cuartelService.eliminarCuartel(usuario.getId(), id);
+        ra.addFlashAttribute("mensaje", "Cuartel con ID " + id + " dado de baja con éxito (Baja lógica).");
         return "redirect:/api/cuartel/consultar";
     }
 }

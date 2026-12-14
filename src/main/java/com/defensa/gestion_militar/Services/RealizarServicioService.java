@@ -1,6 +1,7 @@
 package com.defensa.gestion_militar.Services;
 
 import com.defensa.gestion_militar.Entity.RealizaServicioEntity;
+import com.defensa.gestion_militar.Exceptions.RecursosNoEncontradoException;
 import com.defensa.gestion_militar.Repositorios.Repo_RealizarServicio;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -20,7 +21,7 @@ public class RealizarServicioService {
 
     public void marcarComoRealizado(Long id) {
         RealizaServicioEntity registro = repo_realizarServicio.findById(id)
-                .orElseThrow(() -> new RuntimeException("No se encontró el registro de servicio con ID: " + id));
+                .orElseThrow(() -> new RecursosNoEncontradoException("No se encontró el registro de servicio con ID: " + id));
 
         registro.setRealizado(true);
 

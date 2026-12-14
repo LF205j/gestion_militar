@@ -6,6 +6,9 @@ import com.defensa.gestion_militar.Entity.CuerpoEntity;
 import com.defensa.gestion_militar.Entity.UsuarioEntity;
 import com.defensa.gestion_militar.Enum.Accion;
 import com.defensa.gestion_militar.Enum.Recurso;
+import com.defensa.gestion_militar.Exceptions.AccesoDenegadoException;
+import com.defensa.gestion_militar.Exceptions.RecursosNoEncontradoException;
+import com.defensa.gestion_militar.Exceptions.ReglaNegocioException;
 import com.defensa.gestion_militar.Mappers.CuerpoMapper;
 import com.defensa.gestion_militar.Repositorios.Repo_Cuerpos;
 import com.defensa.gestion_militar.Repositorios.Repo_Usuarios;
@@ -86,69 +89,69 @@ public class CuerpoService {
 
     public CuerpoResponseDTO obtenerCuerpoPorId(Long idAdmin, Long idCuerpo) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario ejecutor no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
 
         if (!ejecutor.tienePermiso(Recurso.CUERPO, Accion.CONSULTAR)) {
-            throw new RuntimeException("Acceso Denegado: No tiene permisos para consultar cuerpos militares.");
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para consultar cuerpos militares.");
         }
 
         if (ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
             if (ejecutor.getCuerpo() == null || !ejecutor.getCuerpo().getId().equals(idCuerpo)) {
-                throw new RuntimeException("Acceso restringido: Como soldado solo puedes consultar tu propio cuerpo asignado.");
+                throw new AccesoDenegadoException("Acceso restringido: Como soldado solo puedes consultar tu propio cuerpo asignado.");
             }
         }
 
         return repoCuerpos.findById(idCuerpo)
                 .map(cuerpoMapper::toDTO)
-                .orElseThrow(() -> new RuntimeException("Cuerpo no encontrado con ID: " + idCuerpo));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Cuerpo no encontrado con ID: " + idCuerpo));
     }
 
     public void eliminarCuerpo(Long idAdmin, Long idCuerpo) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario ejecutor no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
 
         if (!ejecutor.tienePermiso(Recurso.CUERPO, Accion.BORRAR)) {
-            throw new RuntimeException("Acceso Denegado: No tiene permisos para eliminar cuerpos militares.");
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para eliminar cuerpos militares.");
         }
 
         // Regla de negocio: no auto-eliminar el cuerpo asignado
         if (ejecutor.getCuerpo() != null && ejecutor.getCuerpo().getId().equals(idCuerpo)) {
-            throw new RuntimeException("Denegado: No puedes eliminar el cuerpo militar al que perteneces actualmente.");
+            throw new ReglaNegocioException("Denegado: No puedes eliminar el cuerpo militar al que perteneces actualmente.");
         }
 
         // Regla de Integridad Operativa: No dar de baja cuerpos con personal militar asignado
         List<UsuarioEntity> usuariosEnCuerpo = repoUsuarios.findByCuerpoId(idCuerpo);
         if (!usuariosEnCuerpo.isEmpty()) {
-            throw new RuntimeException("Acción denegada: Existen " + usuariosEnCuerpo.size() +
+            throw new ReglaNegocioException("Acción denegada: Existen " + usuariosEnCuerpo.size() +
                     " efectivos militares asignados a este cuerpo militar. Debe reasignarlos a otro cuerpo antes de darlo de baja.");
         }
 
         CuerpoEntity cuerpo = repoCuerpos.findById(idCuerpo)
-                .orElseThrow(() -> new RuntimeException("El cuerpo militar que desea borrar no existe."));
+                .orElseThrow(() -> new RecursosNoEncontradoException("El cuerpo militar que desea borrar no existe."));
         cuerpo.setEstado(false);
         repoCuerpos.save(cuerpo);
     }
 
     public void reactivarCuerpo(Long idAdmin, Long idCuerpo) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario ejecutor no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
 
         if (!ejecutor.tienePermiso(Recurso.CUERPO, Accion.MODIFICAR)) {
-            throw new RuntimeException("Acceso Denegado: No tiene permisos para reactivar cuerpos militares.");
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para reactivar cuerpos militares.");
         }
 
         CuerpoEntity cuerpo = repoCuerpos.findById(idCuerpo)
-                .orElseThrow(() -> new RuntimeException("Cuerpo no encontrado con ID: " + idCuerpo));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Cuerpo no encontrado con ID: " + idCuerpo));
         cuerpo.setEstado(true);
         repoCuerpos.save(cuerpo);
     }
 
     public void guardarCuerpo(Long idAdmin, CuerpoRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario ejecutor no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
 
         if (!ejecutor.tienePermiso(Recurso.CUERPO, Accion.CREAR)) {
-            throw new RuntimeException("Acceso Denegado: Su rango no permite registrar cuerpos militares.");
+            throw new AccesoDenegadoException("Acceso Denegado: Su rango no permite registrar cuerpos militares.");
         }
 
         CuerpoEntity entidad = cuerpoMapper.toEntity(dto);
@@ -157,20 +160,20 @@ public class CuerpoService {
 
     public CuerpoResponseDTO obtenerCuerpo(Long id) {
         CuerpoEntity entidad = repoCuerpos.findById(id)
-                .orElseThrow(() -> new RuntimeException("Cuerpo no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Cuerpo no encontrado"));
         return cuerpoMapper.toDTO(entidad);
     }
 
     public void editarCuerpo(Long idAdmin, Long idCuerpo, CuerpoRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario ejecutor no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario ejecutor no encontrado"));
 
         if (!ejecutor.tienePermiso(Recurso.CUERPO, Accion.MODIFICAR)) {
-            throw new RuntimeException("Acceso Denegado: No tiene permisos para editar cuerpos militares.");
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para editar cuerpos militares.");
         }
 
         CuerpoEntity cuerpoExistente = repoCuerpos.findById(idCuerpo)
-                .orElseThrow(() -> new RuntimeException("Cuerpo no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Cuerpo no encontrado"));
 
         cuerpoMapper.updateEntity(cuerpoExistente, dto);
         repoCuerpos.save(cuerpoExistente);

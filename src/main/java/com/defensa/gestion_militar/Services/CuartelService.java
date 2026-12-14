@@ -6,6 +6,9 @@ import com.defensa.gestion_militar.Entity.CuartelEntity;
 import com.defensa.gestion_militar.Entity.UsuarioEntity;
 import com.defensa.gestion_militar.Enum.Accion;
 import com.defensa.gestion_militar.Enum.Recurso;
+import com.defensa.gestion_militar.Exceptions.AccesoDenegadoException;
+import com.defensa.gestion_militar.Exceptions.RecursosNoEncontradoException;
+import com.defensa.gestion_militar.Exceptions.ReglaNegocioException;
 import com.defensa.gestion_militar.Mappers.CuartelMapper;
 import com.defensa.gestion_militar.Repositorios.Repo_Cuarteles;
 import com.defensa.gestion_militar.Repositorios.Repo_Usuarios;
@@ -53,7 +56,8 @@ public class CuartelService {
                 .collect(Collectors.toList());
     }
 
-    public Page<CuartelResponseDTO> listarCuartelesPaginados(Boolean estado, int page, int size, String sortBy, String sortDir) {
+    public Page<CuartelResponseDTO> listarCuartelesPaginados(Boolean estado, int page, int size, String sortBy,
+            String sortDir) {
         String campo = switch (sortBy != null ? sortBy.toLowerCase() : "id") {
             case "nombre", "nombre_cuartel", "nombrecuartel" -> "nombre_cuartel";
             case "ubicacion" -> "ubicacion";
@@ -65,7 +69,8 @@ public class CuartelService {
 
         // Regla de Negocio: Los soldados solo pueden ver SU Cuartel asignado
         UsuarioEntity ejecutor = obtenerUsuarioLogueado();
-        if (ejecutor != null && ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
+        if (ejecutor != null && ejecutor.getRol() != null
+                && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
             CuartelEntity cuartel = ejecutor.getCuartel();
             if (cuartel == null) {
                 return Page.empty(pageable);
@@ -87,80 +92,82 @@ public class CuartelService {
 
     public CuartelResponseDTO obtenerCuartelPorId(Long idAdmin, Long idCuartel) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
         // 1. Verificación de permiso
         if (!ejecutor.tienePermiso(Recurso.CUARTEL, Accion.CONSULTAR)) {
-            throw new RuntimeException("Acceso Denegado: No tiene permisos para consultar cuarteles.");
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para consultar cuarteles.");
         }
 
         if (ejecutor.getRol() != null && "ROLE_SOLDADO".equalsIgnoreCase(ejecutor.getRol().getNombre())) {
             if (ejecutor.getCuartel() == null || !ejecutor.getCuartel().getId().equals(idCuartel)) {
-                throw new RuntimeException("Acceso restringido: Como soldado solo puedes consultar tu propio cuartel asignado.");
+                throw new AccesoDenegadoException(
+                        "Acceso restringido: Como soldado solo puedes consultar tu propio cuartel asignado.");
             }
         }
 
         return repoCuarteles.findById(idCuartel)
                 .map(cuartelMapper::toDTO)
-                .orElseThrow(() -> new RuntimeException("Cuartel no encontrado con ID: " + idCuartel));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Cuartel no encontrado con ID: " + idCuartel));
     }
 
     public void eliminarCuartel(Long idAdmin, Long idCuartel) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
         // 1. Verificación de permiso
         if (!ejecutor.tienePermiso(Recurso.CUARTEL, Accion.BORRAR)) {
-            throw new RuntimeException("Acceso Denegado: No tiene rango suficiente para eliminar cuarteles.");
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene rango suficiente para eliminar cuarteles.");
         }
 
         // 2. Regla de Negocio: No puede eliminar el cuartel al que pertenece
         if (ejecutor.getCuartel() != null && ejecutor.getCuartel().getId().equals(idCuartel)) {
-            throw new RuntimeException("Denegado: No puedes eliminar el cuartel al que perteneces actualmente.");
+            throw new ReglaNegocioException("Denegado: No puedes eliminar el cuartel al que perteneces actualmente.");
         }
 
-        // 3. Regla de Integridad Operativa: No dar de baja cuarteles con personal militar asignado
+        // 3. Regla de Integridad Operativa: No dar de baja cuarteles con personal
+        // militar asignado
         List<UsuarioEntity> usuariosEnCuartel = repoUsuarios.findByCuartelId(idCuartel);
         if (!usuariosEnCuartel.isEmpty()) {
-            throw new RuntimeException("Acción denegada: Existen " + usuariosEnCuartel.size() +
+            throw new ReglaNegocioException("Acción denegada: Existen " + usuariosEnCuartel.size() +
                     " efectivos militares asignados a este cuartel. Debe reasignarlos a otra base antes de darlo de baja.");
         }
 
         CuartelEntity cuartel = repoCuarteles.findById(idCuartel)
-                .orElseThrow(() -> new RuntimeException("El cuartel que desea borrar ya no existe."));
+                .orElseThrow(() -> new RecursosNoEncontradoException("El cuartel que desea borrar ya no existe."));
         cuartel.setEstado(false);
         repoCuarteles.save(cuartel);
     }
 
     public void reactivarCuartel(Long idAdmin, Long idCuartel) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
         if (!ejecutor.tienePermiso(Recurso.CUARTEL, Accion.MODIFICAR)) {
-            throw new RuntimeException("Acceso Denegado: No tiene permisos para reactivar cuarteles.");
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para reactivar cuarteles.");
         }
 
         CuartelEntity cuartel = repoCuarteles.findById(idCuartel)
-                .orElseThrow(() -> new RuntimeException("Cuartel no encontrado con ID: " + idCuartel));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Cuartel no encontrado con ID: " + idCuartel));
         cuartel.setEstado(true);
         repoCuarteles.save(cuartel);
     }
 
     public void guardarCuartel(Long idAdmin, CuartelRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
         // 1. Verificación de permiso
         if (!ejecutor.tienePermiso(Recurso.CUARTEL, Accion.CREAR)) {
-            throw new RuntimeException("Acceso Denegado: Su rango no permite crear cuarteles.");
+            throw new AccesoDenegadoException("Acceso Denegado: Su rango no permite crear cuarteles.");
         }
 
         // 2. Validaciones de negocio
         if (dto.nombreCuartel() == null || dto.nombreCuartel().trim().length() < 3) {
-            throw new RuntimeException("El nombre del cuartel debe tener al menos 3 caracteres.");
+            throw new ReglaNegocioException("El nombre del cuartel debe tener al menos 3 caracteres.");
         }
         if (dto.ubicacion() == null || dto.ubicacion().trim().isEmpty()) {
-            throw new RuntimeException("No se puede registrar un cuartel sin ubicación geográfica.");
+            throw new ReglaNegocioException("No se puede registrar un cuartel sin ubicación geográfica.");
         }
 
         CuartelEntity entidad = cuartelMapper.toEntity(dto);
@@ -169,24 +176,24 @@ public class CuartelService {
 
     public CuartelResponseDTO obtenerCuartel(Long id) {
         CuartelEntity entidad = repoCuarteles.findById(id)
-                .orElseThrow(() -> new RuntimeException("Cuartel no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Cuartel no encontrado"));
         return cuartelMapper.toDTO(entidad);
     }
 
     public void editarCuartel(Long idAdmin, Long idCuartel, CuartelRequestDTO dto) {
         UsuarioEntity ejecutor = repoUsuarios.findById(idAdmin)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Usuario no encontrado"));
 
         if (!ejecutor.tienePermiso(Recurso.CUARTEL, Accion.MODIFICAR)) {
-            throw new RuntimeException("Acceso Denegado: No tiene permisos para editar cuarteles.");
+            throw new AccesoDenegadoException("Acceso Denegado: No tiene permisos para editar cuarteles.");
         }
 
         if (dto.nombreCuartel() == null || dto.nombreCuartel().trim().isEmpty()) {
-            throw new RuntimeException("El nuevo nombre del cuartel no puede estar vacío.");
+            throw new ReglaNegocioException("El nuevo nombre del cuartel no puede estar vacío.");
         }
 
         CuartelEntity cuartelExistente = repoCuarteles.findById(idCuartel)
-                .orElseThrow(() -> new RuntimeException("Cuartel no encontrado"));
+                .orElseThrow(() -> new RecursosNoEncontradoException("Cuartel no encontrado"));
 
         cuartelMapper.updateEntity(cuartelExistente, dto);
         repoCuarteles.save(cuartelExistente);
