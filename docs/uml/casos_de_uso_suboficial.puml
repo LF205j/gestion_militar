@@ -1,0 +1,122 @@
+@startuml
+title Diagrama de Casos de Uso — Rol Suboficial (Nivel 2)
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam actorStyle awesome
+
+skinparam actor {
+    BackgroundColor #FEF3C7
+    BorderColor #B45309
+    FontColor #0F172A
+}
+
+skinparam rectangle {
+    BorderColor #1E3A5F
+    BackgroundColor #F8FAFC
+}
+
+skinparam package {
+    BorderColor #94A3B8
+    BackgroundColor #FFFFFF
+    FontColor #1E293B
+}
+
+skinparam usecase {
+    BackgroundColor #FFFBEB
+    BorderColor #D97706
+    FontColor #0F172A
+    ArrowColor #334155
+}
+
+actor "Suboficial\n(ROLE_SUBOFICIAL · Nivel 2)" as Suboficial
+
+rectangle "Sistema de Gestión Militar — Alcance Suboficial" {
+
+    package "Sesión y Perfil Personal" {
+        usecase "UC01: Iniciar Sesión\n(POST /api/auth/login)" as UC_Login
+        usecase "UC02: Consultar Perfil\ne Historial de Servicios" as UC_Perfil
+        usecase "UC03: Marcar Servicio Propio\ncomo Realizado" as UC_Completar
+        usecase "UC04: Cerrar Sesión" as UC_Logout
+    }
+
+    package "Consultas Globales" {
+        usecase "UC05: Consultar Cuarteles,\nCompañías, Cuerpos y Roles" as UC_ConsultarGlobal
+        usecase "UC06: Consultar Personal Asignado\n(Filtro Nivel < 2)" as UC_ConsultarAsig
+        usecase "UC07: Filtrar y Ordenar\nListados Paginados" as UC_Filtrar
+    }
+
+    package "Administración de Personal Subordinado (Nivel < 2)" {
+        usecase "UC08: Consultar Personal\nSubordinado (GET /api/usuarios)" as UC_ConsUser
+        usecase "UC09: Registrar Efectivo\nSubordinado (POST /api/usuarios)" as UC_AltaUser
+        usecase "UC10: Editar Efectivo\nSubordinado (PUT /api/usuarios/{id})" as UC_EditUser
+        usecase "UC11: Modificar Contraseña\ndel Efectivo" as UC_PassUser
+        usecase "UC12: Dar de Baja Lógica / Reactivar\nEfectivo (DELETE / PATCH)" as UC_BajaUser
+    }
+
+    package "Administración de Servicios Militares" {
+        usecase "UC13: Consultar Servicios\n(GET /api/servicios)" as UC_ConsServ
+        usecase "UC14: Registrar Servicio\n(POST /api/servicios)" as UC_AltaServ
+        usecase "UC15: Editar / Reactivar Servicio\n(PUT / PATCH)" as UC_EditServ
+        usecase "UC16: Dar de Baja Lógica\nServicio (DELETE)" as UC_BajaServ
+    }
+
+    package "Asignaciones y Traslados" {
+        usecase "UC17: Asignar Destinos a Subordinado\n(Cuartel, Compañía, Cuerpo)" as UC_AsigDest
+        usecase "UC18: Asignar Servicio a Subordinado\n(Validando Nivel de Rango)" as UC_AsigServ
+        usecase "UC19: Reasignar Personal\nMasivamente (PATCH)" as UC_Reasignar
+    }
+
+    package "Validaciones Obligatorias" {
+        usecase "UC20: Validar Permisos RBAC\ny Jerarquía (< Nivel 2)" as UC_RBAC
+        usecase "UC21: Verificar Integridad\nOperativa en Bajas" as UC_Integridad
+    }
+}
+
+Suboficial --> UC_Login
+Suboficial --> UC_Perfil
+Suboficial --> UC_Logout
+Suboficial --> UC_ConsultarGlobal
+Suboficial --> UC_ConsultarAsig
+Suboficial --> UC_ConsUser
+Suboficial --> UC_AltaUser
+Suboficial --> UC_EditUser
+Suboficial --> UC_BajaUser
+Suboficial --> UC_ConsServ
+Suboficial --> UC_AltaServ
+Suboficial --> UC_EditServ
+Suboficial --> UC_BajaServ
+Suboficial --> UC_AsigDest
+Suboficial --> UC_AsigServ
+Suboficial --> UC_Reasignar
+
+UC_Completar .> UC_Perfil : <<extend>>
+UC_Filtrar .> UC_ConsultarGlobal : <<extend>>
+UC_PassUser .> UC_EditUser : <<extend>>
+
+UC_AltaUser .> UC_RBAC : <<include>>
+UC_EditUser .> UC_RBAC : <<include>>
+UC_BajaUser .> UC_RBAC : <<include>>
+UC_AltaServ .> UC_RBAC : <<include>>
+UC_EditServ .> UC_RBAC : <<include>>
+UC_BajaServ .> UC_RBAC : <<include>>
+UC_AsigDest .> UC_RBAC : <<include>>
+UC_AsigServ .> UC_RBAC : <<include>>
+UC_Reasignar .> UC_RBAC : <<include>>
+
+UC_BajaServ .> UC_Integridad : <<include>>
+
+note bottom of Suboficial
+  Permisos RBAC (15):
+  - CONSULTAR en los 6 recursos.
+  - CREAR, MODIFICAR y BORRAR en USUARIO y SERVICIO.
+  - MODIFICAR en CUARTEL, COMPANIA y CUERPO (habilita asignaciones y traslados).
+  Regla de jerarquía: solo consulta y gestiona personal de nivel < 2 (no toca
+  otros Suboficiales ni Oficiales, ni puede auto-asignarse o auto-eliminarse).
+end note
+
+@enduml

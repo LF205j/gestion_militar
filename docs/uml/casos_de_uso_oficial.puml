@@ -1,0 +1,127 @@
+@startuml
+title Diagrama de Casos de Uso — Rol Oficial (Nivel 3)
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam actorStyle awesome
+
+skinparam actor {
+    BackgroundColor #FEE2E2
+    BorderColor #B91C1C
+    FontColor #0F172A
+}
+
+skinparam rectangle {
+    BorderColor #1E3A5F
+    BackgroundColor #F8FAFC
+}
+
+skinparam package {
+    BorderColor #94A3B8
+    BackgroundColor #FFFFFF
+    FontColor #1E293B
+}
+
+skinparam usecase {
+    BackgroundColor #FEF2F2
+    BorderColor #DC2626
+    FontColor #0F172A
+    ArrowColor #334155
+}
+
+actor "Oficial\n(ROLE_OFICIAL · Nivel 3)" as Oficial
+
+rectangle "Sistema de Gestión Militar — Alcance Oficial (Administración Total)" {
+
+    package "Sesión y Perfil Personal" {
+        usecase "UC01: Iniciar Sesión\n(POST /api/auth/login)" as UC_Login
+        usecase "UC02: Consultar Perfil\ne Historial de Servicios" as UC_Perfil
+        usecase "UC03: Marcar Servicio Propio\ncomo Realizado" as UC_Completar
+        usecase "UC04: Cerrar Sesión" as UC_Logout
+    }
+
+    package "Administración de Infraestructura Militar" {
+        usecase "UC05: Gestionar Cuarteles\n(Consultar, Alta, Edición, Baja, Reactivar)" as UC_Cuarteles
+        usecase "UC06: Gestionar Compañías\n(Consultar, Alta, Edición, Baja, Reactivar)" as UC_Companias
+        usecase "UC07: Gestionar Cuerpos\n(Consultar, Alta, Edición, Baja, Reactivar)" as UC_Cuerpos
+    }
+
+    package "Administración Operativa y de Personal" {
+        usecase "UC08: Gestionar Servicios Militares\n(Consultar, Alta, Edición, Baja, Reactivar)" as UC_Servicios
+        usecase "UC09: Gestionar Personal Militar\n(Consultar, Alta, Edición, Baja, Reactivar)" as UC_Usuarios
+        usecase "UC10: Modificar Contraseña\ndel Efectivo" as UC_Pass
+        usecase "UC11: Filtrar y Ordenar\nListados Paginados" as UC_Filtrar
+    }
+
+    package "Asignaciones y Traslados" {
+        usecase "UC12: Consultar Personal Asignado\npor Cuartel, Compañía, Cuerpo o Servicio" as UC_ConsAsig
+        usecase "UC13: Asignar Destinos y Servicios\na Personal Subordinado" as UC_Asignar
+        usecase "UC14: Reasignar Personal Masivamente\n(Cuartel, Compañía o Cuerpo)" as UC_Reasignar
+    }
+
+    package "Administración de Seguridad (RBAC)" {
+        usecase "UC15: Consultar Roles\ny Matriz de Permisos (24)" as UC_ConsRol
+        usecase "UC16: Crear Rol Personalizado\ncon Nivel y Permisos" as UC_AltaRol
+        usecase "UC17: Editar Nivel y Permisos\nde Rol Existente" as UC_EditRol
+        usecase "UC18: Dar de Baja Lógica / Reactivar\nRol Personalizado" as UC_BajaRol
+    }
+
+    package "Validaciones Obligatorias" {
+        usecase "UC19: Validar Permisos RBAC\ny Jerarquía Militar" as UC_RBAC
+        usecase "UC20: Verificar Integridad\nOperativa en Bajas" as UC_Integridad
+    }
+}
+
+Oficial --> UC_Login
+Oficial --> UC_Perfil
+Oficial --> UC_Logout
+Oficial --> UC_Cuarteles
+Oficial --> UC_Companias
+Oficial --> UC_Cuerpos
+Oficial --> UC_Servicios
+Oficial --> UC_Usuarios
+Oficial --> UC_ConsAsig
+Oficial --> UC_Asignar
+Oficial --> UC_Reasignar
+Oficial --> UC_ConsRol
+Oficial --> UC_AltaRol
+Oficial --> UC_EditRol
+Oficial --> UC_BajaRol
+
+UC_Completar .> UC_Perfil : <<extend>>
+UC_Pass .> UC_Usuarios : <<extend>>
+UC_Filtrar .> UC_Cuarteles : <<extend>>
+UC_Filtrar .> UC_Usuarios : <<extend>>
+
+UC_Cuarteles .> UC_RBAC : <<include>>
+UC_Companias .> UC_RBAC : <<include>>
+UC_Cuerpos .> UC_RBAC : <<include>>
+UC_Servicios .> UC_RBAC : <<include>>
+UC_Usuarios .> UC_RBAC : <<include>>
+UC_Asignar .> UC_RBAC : <<include>>
+UC_Reasignar .> UC_RBAC : <<include>>
+UC_AltaRol .> UC_RBAC : <<include>>
+UC_EditRol .> UC_RBAC : <<include>>
+UC_BajaRol .> UC_RBAC : <<include>>
+
+UC_Cuarteles .> UC_Integridad : <<include>>
+UC_Companias .> UC_Integridad : <<include>>
+UC_Cuerpos .> UC_Integridad : <<include>>
+UC_Servicios .> UC_Integridad : <<include>>
+UC_BajaRol .> UC_Integridad : <<include>>
+
+note bottom of Oficial
+  Permisos RBAC (24/24 — Acceso Total):
+  CONSULTAR, CREAR, MODIFICAR y BORRAR en los 6 recursos
+  (Cuartel, Compañía, Cuerpo, Servicio, Usuario y Rol).
+  Restricciones vigentes:
+  - No puede auto-eliminarse ni auto-asignarse destinos/servicios.
+  - No puede dar de baja unidades/servicios/roles con personal asociado
+    ni roles protegidos del sistema (esSistema = true).
+end note
+
+@enduml

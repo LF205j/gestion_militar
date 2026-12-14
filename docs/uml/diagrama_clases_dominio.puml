@@ -1,0 +1,196 @@
+@startuml
+title Diagrama de Clases del Dominio — Sistema de Gestión Militar
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam linetype ortho
+
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #1E3A5F
+    HeaderBackgroundColor #EFF6FF
+    FontColor #0F172A
+    ArrowColor #334155
+}
+
+skinparam enum {
+    BackgroundColor #FFFBEB
+    BorderColor #B45309
+    FontColor #0F172A
+}
+
+' ============================================================
+' SUPERCLASE ABSTRACTA
+' ============================================================
+abstract class Identificable <<MappedSuperclass>> {
+    - id : Long
+    - estado : Boolean
+    + getId() : Long
+    + setId(id : Long) : void
+    + getEstado() : Boolean
+    + setEstado(estado : Boolean) : void
+    + prePersist() : void
+}
+
+' ============================================================
+' ENTIDADES DE SEGURIDAD Y RBAC
+' ============================================================
+package "Seguridad y RBAC" {
+    class UsuarioEntity <<Entity>> {
+        - nombre : String
+        - apellido : String
+        - email : String
+        - contrasenia : String
+        + tienePermiso(recurso : Recurso, accion : Accion) : boolean
+        + getNombreRol() : String
+        + getNivelJerarquia() : int
+        + tieneAlcanceGlobal(recurso : Recurso) : boolean
+    }
+
+    class RolEntity <<Entity>> {
+        - nombre : String
+        - nivelJerarquia : Integer
+        - esSistema : Boolean
+        + esRolSistema() : boolean
+        + tienePermiso(recurso : Recurso, accion : Accion) : boolean
+        + getRutaPortal() : String
+    }
+
+    class PermisoEntity <<Entity>> {
+        - nombre : String
+        - recurso : Recurso
+        - accion : Accion
+    }
+}
+
+' ============================================================
+' ENTIDADES OPERATIVAS Y DESTINOS MILITARES
+' ============================================================
+package "Estructura y Servicios Militares" {
+    class CuartelEntity <<Entity>> {
+        - nombre_cuartel : String
+        - ubicacion : String
+    }
+
+    class CompaniaEntity <<Entity>> {
+        - actividad_principal : String
+    }
+
+    class CuerpoEntity <<Entity>> {
+        - denominacion_cuerpo : String
+    }
+
+    class ServiciosEntity <<Entity>> {
+        - nombre_servicio : String
+        - descripcion_servicio : String
+        - rango : Integer
+        + getNombreServicio() : String
+        + getDescripcionServicio() : String
+    }
+
+    class RealizaServicioEntity <<Entity>> {
+        - fechaRealizacion : LocalDate
+        - observaciones : String
+        - realizado : boolean
+    }
+}
+
+' ============================================================
+' ENUMERACIONES DEL DOMINIO
+' ============================================================
+package "Enumeraciones" {
+    enum Recurso {
+        CUARTEL
+        CUERPO
+        COMPANIA
+        SERVICIO
+        USUARIO
+        ROL
+        --
+        - titulo : String
+        - slug : String
+        + getTitulo() : String
+        + getSlug() : String
+    }
+
+    enum Accion {
+        CONSULTAR
+        CREAR
+        MODIFICAR
+        BORRAR
+        --
+        - label : String
+        - slug : String
+        + getLabel() : String
+        + getSlug() : String
+    }
+
+    enum NivelJerarquia {
+        BASICO (1)
+        OPERATIVO (2)
+        COMANDO (3)
+        --
+        + NIVEL_MIN : int = 1
+        + NIVEL_MAX : int = 3
+        - nivel : int
+        - etiqueta : String
+        - etiquetaCorta : String
+        - descripcionServicio : String
+        + fromNivel(nivel : Integer) : Optional<NivelJerarquia>
+        + descripcionServicioPorNivel(nivel : Integer) : String
+        + etiquetaCortaPorNivel(nivel : Integer) : String
+    }
+}
+
+' ============================================================
+' HERENCIA (extends Identificable)
+' ============================================================
+Identificable <|-- UsuarioEntity
+Identificable <|-- RolEntity
+Identificable <|-- PermisoEntity
+Identificable <|-- CuartelEntity
+Identificable <|-- CompaniaEntity
+Identificable <|-- CuerpoEntity
+Identificable <|-- ServiciosEntity
+Identificable <|-- RealizaServicioEntity
+
+' ============================================================
+' ASOCIACIONES Y AGREGACIONES DEL DOMINIO
+' ============================================================
+UsuarioEntity "0..*" --> "1" RolEntity : posee >
+RolEntity "0..*" o-- "0..*" PermisoEntity : agrupa >
+
+UsuarioEntity "0..*" --> "0..1" CuartelEntity : destinado en >
+UsuarioEntity "0..*" --> "0..1" CompaniaEntity : pertenece a >
+UsuarioEntity "0..*" --> "0..1" CuerpoEntity : integra >
+
+CuartelEntity "0..*" -- "0..*" CompaniaEntity : ubica >
+
+UsuarioEntity "1" -- "0..*" RealizaServicioEntity : ejecuta >
+ServiciosEntity "1" -- "0..*" RealizaServicioEntity : registrado en >
+
+' ============================================================
+' DEPENDENCIAS CON ENUMERACIONES
+' ============================================================
+PermisoEntity --> "1" Recurso : aplica sobre >
+PermisoEntity --> "1" Accion : autoriza >
+UsuarioEntity ..> NivelJerarquia : <<use>>
+ServiciosEntity ..> NivelJerarquia : <<use>>
+
+note bottom of CuartelEntity
+  Relación N:M CuartelEntity <-> CompaniaEntity:
+  Modelada en JPA mediante @JoinTable("cuartel_compania").
+  No existe relación directa entre CompaniaEntity y CuerpoEntity
+  (cumpliendo regla del TP original).
+end note
+
+note right of RealizaServicioEntity
+  Entidad asociativa que reifica la relación N:M
+  entre UsuarioEntity y ServiciosEntity con atributos
+  propios (fechaRealizacion, observaciones, realizado).
+end note
+
+@enduml

@@ -1,0 +1,259 @@
+@startuml
+title Diagrama de Clases — Arquitectura por Capas (Spring Boot + CSR JSON)
+
+top to bottom direction
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 11
+
+skinparam package {
+    BackgroundColor #F8FAFC
+    BorderColor #64748B
+    FontColor #0F172A
+}
+
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #1E3A5F
+    HeaderBackgroundColor #EFF6FF
+    FontColor #0F172A
+    ArrowColor #334155
+}
+
+skinparam interface {
+    BackgroundColor #F0FDF4
+    BorderColor #15803D
+    FontColor #0F172A
+}
+
+' ============================================================
+' CAPA FRONTEND (THYMELEAF + CSR FETCH)
+' ============================================================
+package "Capa Frontend (resources)" {
+    class "login.html" as LoginHtml <<View>> {
+        + submitLogin() : fetch POST /api/auth/login
+    }
+    class "Vistas Thymeleaf\n(home.html + Gestion/**)" as VistasHtml <<View>>
+    class "gestion-csr.js\n(window.GestionCSR)" as GestionCSR <<JS Module>> {
+        + apiFetch(url, options) : Promise
+        + initHome(usuarioId) : void
+        + initTablaCrud(config) : Object
+        + autoWireFormsJson() : void
+        + mostrarAlerta(tipo, mensaje) : void
+    }
+}
+
+' ============================================================
+' CAPA SEGURIDAD Y CONFIGURACIÓN
+' ============================================================
+package "Security (Transversal)" {
+    abstract class OncePerRequestFilter <<Spring>>
+    interface CommandLineRunner <<Spring>>
+
+    class SecurityConfig <<Configuration>> {
+        + securityFilterChain(http) : SecurityFilterChain
+        + passwordEncoder() : PasswordEncoder
+        + authenticationManager(cfg) : AuthenticationManager
+        - esPeticionApiJson(req) : boolean
+    }
+
+    class JwtAuthenticationFilter <<Component>> {
+        # doFilterInternal(req, res, chain) : void
+        - extraerToken(req) : String
+    }
+
+    class OpenApiConfig <<Configuration>> {
+        + gestionMilitarOpenAPI() : OpenAPI
+        + apiRestGroup() : GroupedOpenApi
+    }
+
+    class DataInitializer <<Component>> {
+        + run(args : String...) : void
+    }
+
+    JwtAuthenticationFilter --|> OncePerRequestFilter
+    DataInitializer ..|> CommandLineRunner
+    SecurityConfig --> JwtAuthenticationFilter : registra filtro >
+}
+
+' ============================================================
+' CAPA DE CONTROLADORES
+' ============================================================
+package "Controllers" {
+    class WebViewController <<Controller>> {
+        + mostrarLogin() : String
+        + logoutWeb(req, res) : String
+        + vistaHome(id, model) : String
+        + vistaConsultar*(model) : String
+        + vistaAgregar*(model) : String
+        + vistaEditar*(id, model) : String
+        + vistaEliminar*(id, model) : String
+        + vistaAsignar*(model) : String
+    }
+
+    class GlobalNavbarAdvice <<ControllerAdvice>> {
+        + agregarMenuNavbar() : List<MenuCategoriaDTO>
+    }
+
+    class AuthController <<RestController>> {
+        + login(AuthRequestDTO, res) : AuthResponseDTO
+        + obtenerMiPerfil() : AuthResponseDTO
+        + obtenerMenuDinamico() : List<MenuCategoriaDTO>
+    }
+
+    class HomeController <<RestController>> {
+        + verMiPerfil() : HomeResponseDTO
+        + verDatos(id) : HomeResponseDTO
+        + completarServicio(id) : ServicioHistorialDTO
+    }
+
+    class "CRUD RestControllers (6)" as CrudControllers <<RestController>> {
+        CuartelController (/api/cuarteles)
+        CompaniaController (/api/companias)
+        CuerpoController (/api/cuerpos)
+        ServicioController (/api/servicios)
+        UsuarioController (/api/usuarios)
+        RolController (/api/roles)
+        --
+        + listarPaginados(...) : Page<DTO>
+        + obtenerPorId(id) : DTO
+        + crear(RequestDTO) : DTO
+        + editar(id, RequestDTO) : DTO
+        + eliminar(id) : DTO
+        + reactivar(id) : DTO
+    }
+
+    class AsignacionController <<RestController>> {
+        + consultarAsignaciones(...) : List<UsuarioResponseDTO>
+        + asignarCuartel/Compania/Cuerpo(...) : UsuarioResponseDTO
+        + asignarServicio(DTO) : ServicioHistorialDTO
+        + reasignarCuartel/Compania/Cuerpo(...) : List<UsuarioResponseDTO>
+    }
+}
+
+' ============================================================
+' CAPA DE EXCEPCIONES GLOBALES
+' ============================================================
+package "Exceptions" {
+    class ApiExceptionHandler <<RestControllerAdvice>> {
+        + handleCredencialInvalida() : ResponseEntity<ErrorResponseDTO>
+        + handleAccesoDenegado() : ResponseEntity<ErrorResponseDTO>
+        + handleRecursoNoEncontrado() : ResponseEntity<ErrorResponseDTO>
+        + handleReglaNegocio() : ResponseEntity<ErrorResponseDTO>
+        + handleValidationErrors() : ResponseEntity<ErrorResponseDTO>
+    }
+
+    class WebExceptionHandler <<ControllerAdvice>> {
+        + handleCredencialInvalida() : ModelAndView
+        + handleAccesoDenegado() : ModelAndView
+        + handleRecursoNoEncontrado() : ModelAndView
+        + handleReglaNegocio() : ModelAndView
+    }
+
+    class "Excepciones de Dominio (4)" as DomainExceptions <<RuntimeException>> {
+        CredencialInvalidaException (401)
+        AccesoDenegadoException (403)
+        RecursosNoEncontradoException (404)
+        ReglaNegocioException (400)
+    }
+
+    ApiExceptionHandler ..> DomainExceptions : captura >
+    WebExceptionHandler ..> DomainExceptions : captura >
+}
+
+' ============================================================
+' CAPA DE SERVICIOS
+' ============================================================
+package "Services" {
+    class UsuariosService <<Service>>
+    class "Servicios de Recursos (5)" as ResourceServices <<Service>> {
+        CuartelService
+        CompaniaService
+        CuerpoService
+        ServicioService
+        RolService
+    }
+    class AsignacionService <<Service>>
+    class RealizarServicioService <<Service>>
+    class JwtService <<Service>>
+    class NavbarService <<Service>>
+}
+
+' ============================================================
+' MAPPERS, DTOs Y REPOSITORIOS
+' ============================================================
+package "Mappers & DTOs" {
+    interface "Mappers MapStruct (8)" as Mappers <<interface>> {
+        UsuarioMapper / UsuarioRegistroMapper
+        CuartelMapper / CompaniaMapper
+        CuerpoMapper / ServiciosMapper
+        RolMapper / PermisoMapper
+        --
+        + toDTO(Entity) : ResponseDTO
+        + toEntity(RequestDTO) : Entity
+        + updateEntity(Entity, RequestDTO) : void
+    }
+
+    class "DTOs Request / Response\n(25 records)" as DTOs <<Record>> {
+        Request (10): Auth, Cuartel, Compania, Cuerpo,
+        Servicios, UsuarioRegistrado, Rol, Permiso, Asignacion...
+        Response (15): Auth, Home, ServicioHistorial,
+        ErrorResponseDTO, MenuCategoriaDTO, *ResponseDTO...
+    }
+}
+
+package "Repositorios (Spring Data JPA)" {
+    interface "JpaRepository<T, Long>" as JpaRepo <<Spring Data>>
+    interface "Repositorios (8)" as Repos <<interface>> {
+        Repo_Usuarios / Repo_Roles / Repo_Permisos
+        Repo_Cuarteles / Repo_Companias / Repo_Cuerpos
+        Repo_Servicios / Repo_RealizarServicio
+    }
+    Repos --|> JpaRepo
+}
+
+' ============================================================
+' RELACIONES ENTRE CAPAS
+' ============================================================
+LoginHtml ..> AuthController : POST JSON >
+VistasHtml --> GestionCSR : incluye >
+GestionCSR ..> HomeController : fetch JSON >
+GestionCSR ..> CrudControllers : fetch JSON >
+GestionCSR ..> AsignacionController : fetch JSON >
+WebViewController ..> VistasHtml : renderiza Thymeleaf >
+GlobalNavbarAdvice ..> WebViewController : @ControllerAdvice >
+GlobalNavbarAdvice --> NavbarService
+WebExceptionHandler ..> WebViewController : maneja errores >
+
+JwtAuthenticationFilter --> JwtService
+JwtAuthenticationFilter --> Repos
+
+AuthController --> UsuariosService
+AuthController --> JwtService
+AuthController --> NavbarService
+HomeController --> UsuariosService
+HomeController --> RealizarServicioService
+CrudControllers --> ResourceServices
+CrudControllers --> UsuariosService
+AsignacionController --> AsignacionService
+AsignacionController --> UsuariosService
+WebViewController --> UsuariosService
+WebViewController --> ResourceServices
+NavbarService --> UsuariosService
+
+UsuariosService --> Repos
+ResourceServices --> Repos
+AsignacionService --> Repos
+RealizarServicioService --> Repos
+DataInitializer --> Repos
+
+UsuariosService --> Mappers
+ResourceServices --> Mappers
+AsignacionService --> Mappers
+Mappers ..> DTOs : convierte >
+ApiExceptionHandler ..> DTOs : ErrorResponseDTO >
+SecurityConfig ..> DTOs : ErrorResponseDTO >
+
+@enduml

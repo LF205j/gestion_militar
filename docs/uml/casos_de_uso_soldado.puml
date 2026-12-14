@@ -1,0 +1,76 @@
+@startuml
+title Diagrama de Casos de Uso — Rol Soldado (Nivel 1)
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam actorStyle awesome
+
+skinparam actor {
+    BackgroundColor #DBEAFE
+    BorderColor #1D4ED8
+    FontColor #0F172A
+}
+
+skinparam rectangle {
+    BorderColor #1E3A5F
+    BackgroundColor #F8FAFC
+}
+
+skinparam package {
+    BorderColor #94A3B8
+    BackgroundColor #FFFFFF
+    FontColor #1E293B
+}
+
+skinparam usecase {
+    BackgroundColor #EFF6FF
+    BorderColor #2563EB
+    FontColor #0F172A
+    ArrowColor #334155
+}
+
+actor "Soldado\n(ROLE_SOLDADO · Nivel 1)" as Soldado
+
+rectangle "Sistema de Gestión Militar — Alcance Soldado" {
+
+    package "Sesión y Perfil Personal" {
+        usecase "UC01: Iniciar Sesión\n(POST /api/auth/login)" as UC_Login
+        usecase "UC02: Consultar Perfil\ne Historial de Servicios\n(GET /api/perfil/{id})" as UC_Perfil
+        usecase "UC03: Marcar Servicio Propio\ncomo Realizado\n(PATCH /api/perfil/servicios/{id}/completar)" as UC_Completar
+        usecase "UC04: Cerrar Sesión\n(POST /logout)" as UC_Logout
+    }
+
+    package "Consultas Propias (Solo Lectura)" {
+        usecase "UC05: Consultar Cuartel\nAsignado\n(GET /api/cuarteles)" as UC_Cuartel
+        usecase "UC06: Consultar Compañía\nAsignada\n(GET /api/companias)" as UC_Compania
+        usecase "UC07: Consultar Cuerpo\nAsignado\n(GET /api/cuerpos)" as UC_Cuerpo
+        usecase "UC08: Consultar Servicios\nAsignados\n(GET /api/servicios)" as UC_Servicios
+        usecase "UC09: Filtrar y Ordenar\nListado de Servicios" as UC_Filtrar
+    }
+}
+
+Soldado --> UC_Login
+Soldado --> UC_Perfil
+Soldado --> UC_Logout
+Soldado --> UC_Cuartel
+Soldado --> UC_Compania
+Soldado --> UC_Cuerpo
+Soldado --> UC_Servicios
+
+UC_Completar .> UC_Perfil : <<extend>>
+UC_Filtrar .> UC_Servicios : <<extend>>
+
+note bottom of Soldado
+  Permisos RBAC (4):
+  CUARTEL_CONSULTAR, COMPANIA_CONSULTAR,
+  CUERPO_CONSULTAR y SERVICIO_CONSULTAR.
+  Alcance restringido (!tieneAlcanceGlobal):
+  solo visualiza sus propios destinos y servicios;
+  no puede crear, editar, eliminar ni ver terceros.
+end note
+
+@enduml

@@ -1,0 +1,150 @@
+@startuml
+title Diagrama de Casos de Uso — Sistema de Gestión Militar
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam actorStyle awesome
+
+skinparam actor {
+    BackgroundColor #E2E8F0
+    BorderColor #1E293B
+    FontColor #0F172A
+}
+
+skinparam rectangle {
+    BorderColor #1E3A5F
+    BackgroundColor #F8FAFC
+    FontColor #0F172A
+}
+
+skinparam package {
+    BorderColor #94A3B8
+    BackgroundColor #FFFFFF
+    FontColor #1E293B
+}
+
+skinparam usecase {
+    BackgroundColor #EFF6FF
+    BorderColor #1D4ED8
+    FontColor #0F172A
+    ArrowColor #334155
+}
+
+' ============================================================
+' ACTORES Y GENERALIZACIÓN
+' ============================================================
+actor "Usuario" as Usuario
+actor "Soldado\n(Nivel 1)" as Soldado
+actor "Suboficial\n(Nivel 2)" as Suboficial
+actor "Oficial\n(Nivel 3)" as Oficial
+
+Usuario <|-- Soldado
+Soldado <|-- Suboficial
+Suboficial <|-- Oficial
+
+' ============================================================
+' LÍMITE DEL SISTEMA
+' ============================================================
+rectangle "Sistema de Gestión Militar" {
+
+    package "Autenticación y Perfil" {
+        usecase "UC01: Iniciar Sesión\n(JWT Bearer / Cookie)" as UC_Login
+        usecase "UC02: Cerrar Sesión" as UC_Logout
+        usecase "UC03: Consultar Perfil\ne Historial de Servicios" as UC_Perfil
+        usecase "UC04: Marcar Servicio\ncomo Realizado" as UC_CompletarServ
+    }
+
+    package "Consultas de Recursos" {
+        usecase "UC05: Consultar Destinos\ny Servicios" as UC_ConsultarRecursos
+        usecase "UC06: Filtrar y Ordenar\nListados Paginados" as UC_Filtrar
+        usecase "UC07: Reactivar Registro\nInactivo (Alta Lógica)" as UC_Reactivar
+    }
+
+    package "Gestión Operativa (Personal y Servicios)" {
+        usecase "UC08: Gestionar Servicios\n(Alta, Edición, Baja Lógica)" as UC_CrudServicios
+        usecase "UC09: Gestionar Personal\n(Alta, Edición, Baja Lógica)" as UC_CrudUsuarios
+        usecase "UC10: Modificar Contraseña\ndel Efectivo" as UC_CambiarPass
+    }
+
+    package "Asignaciones y Traslados" {
+        usecase "UC11: Consultar Personal\nAsignado por Unidad/Servicio" as UC_ConsultarAsig
+        usecase "UC12: Asignar Destinos\n(Cuartel, Compañía, Cuerpo)" as UC_AsignarDestino
+        usecase "UC13: Asignar Servicio\na Efectivo" as UC_AsignarServicio
+        usecase "UC14: Reasignar Personal\nMasivamente" as UC_Reasignar
+    }
+
+    package "Administración de Infraestructura y RBAC" {
+        usecase "UC15: Gestionar Cuarteles\n(Alta, Edición, Baja Lógica)" as UC_CrudCuarteles
+        usecase "UC16: Gestionar Compañías\n(Alta, Edición, Baja Lógica)" as UC_CrudCompanias
+        usecase "UC17: Gestionar Cuerpos\n(Alta, Edición, Baja Lógica)" as UC_CrudCuerpos
+        usecase "UC18: Administrar Roles\ny Matriz de Permisos (RBAC)" as UC_CrudRoles
+    }
+
+    package "Reglas Transversales" {
+        usecase "UC19: Validar Permisos RBAC\ny Jerarquía Militar" as UC_ValidarRBAC
+        usecase "UC20: Verificar Integridad\nOperativa en Bajas" as UC_Integridad
+    }
+}
+
+' ============================================================
+' ASOCIACIONES ACTOR -> CASO DE USO
+' ============================================================
+Usuario --> UC_Login
+Usuario --> UC_Perfil
+Usuario --> UC_Logout
+
+Soldado --> UC_ConsultarRecursos
+
+Suboficial --> UC_CrudServicios
+Suboficial --> UC_CrudUsuarios
+Suboficial --> UC_ConsultarAsig
+Suboficial --> UC_AsignarDestino
+Suboficial --> UC_AsignarServicio
+Suboficial --> UC_Reasignar
+Suboficial --> UC_Reactivar
+
+Oficial --> UC_CrudCuarteles
+Oficial --> UC_CrudCompanias
+Oficial --> UC_CrudCuerpos
+Oficial --> UC_CrudRoles
+
+' ============================================================
+' RELACIONES <<extend>> (Extensión ..> Base)
+' ============================================================
+UC_CompletarServ .> UC_Perfil : <<extend>>
+UC_Filtrar .> UC_ConsultarRecursos : <<extend>>
+UC_Reactivar .> UC_ConsultarRecursos : <<extend>>
+UC_CambiarPass .> UC_CrudUsuarios : <<extend>>
+
+' ============================================================
+' RELACIONES <<include>> (Base ..> Incluido)
+' ============================================================
+UC_CrudServicios .> UC_ValidarRBAC : <<include>>
+UC_CrudUsuarios .> UC_ValidarRBAC : <<include>>
+UC_AsignarDestino .> UC_ValidarRBAC : <<include>>
+UC_AsignarServicio .> UC_ValidarRBAC : <<include>>
+UC_Reasignar .> UC_ValidarRBAC : <<include>>
+UC_CrudCuarteles .> UC_ValidarRBAC : <<include>>
+UC_CrudCompanias .> UC_ValidarRBAC : <<include>>
+UC_CrudCuerpos .> UC_ValidarRBAC : <<include>>
+UC_CrudRoles .> UC_ValidarRBAC : <<include>>
+
+UC_CrudServicios .> UC_Integridad : <<include>>
+UC_CrudCuarteles .> UC_Integridad : <<include>>
+UC_CrudCompanias .> UC_Integridad : <<include>>
+UC_CrudCuerpos .> UC_Integridad : <<include>>
+UC_CrudRoles .> UC_Integridad : <<include>>
+
+note bottom of Oficial
+  El sistema utiliza RBAC dinámico (24 permisos = 6 recursos x 4 acciones).
+  Los actores representan los 3 roles protegidos del sistema (esSistema = true);
+  un Oficial puede crear roles personalizados combinando permisos y niveles.
+  * Nota: Suboficial solo gestiona personal de nivel jerárquico inferior al suyo.
+  * Nota: Soldado solo consulta sus propios destinos y servicios asignados.
+end note
+
+@enduml
