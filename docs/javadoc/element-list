@@ -1,0 +1,12 @@
+com.defensa.gestion_militar
+com.defensa.gestion_militar.Controllers
+com.defensa.gestion_militar.DTOs.Request
+com.defensa.gestion_militar.DTOs.Response
+com.defensa.gestion_militar.Entity
+com.defensa.gestion_militar.Enum
+com.defensa.gestion_militar.Exceptions
+com.defensa.gestion_militar.Mappers
+com.defensa.gestion_militar.Model
+com.defensa.gestion_militar.Repositorios
+com.defensa.gestion_militar.Security
+com.defensa.gestion_militar.Services
